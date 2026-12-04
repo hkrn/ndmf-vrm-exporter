@@ -82,6 +82,11 @@
             "name": "org.khronos.unitygltf",
             "expression": "2.19",
             "define": "NVE_HAS_UNITY_GLTF"
+        },
+        {
+            "name": "com.unity.pipeline",
+            "expression": "1",
+            "define": "NVE_HAS_UNITY_PIPELINE"
         }
     ],
     "noEngineReferences": false

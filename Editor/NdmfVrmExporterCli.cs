@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2024-present hkrn
 // SPDX-License-Identifier: MPL-2.0
 
+#if NVE_HAS_UNITY_PIPELINE
 #nullable enable
 
 using System;
@@ -17,32 +18,36 @@ using UnityEngine.SceneManagement;
 // ReSharper disable once CheckNamespace
 namespace com.github.hkrn
 {
+    // ReSharper disable once UnusedType.Global
     internal class NdmfVrmExporterCli
     {
-        [CliGroupCommand("com.github.hkrn.ndmf-vrm-exporter", "Export an avatar to VRM in current scene", MainThreadRequired = true,
+        // ReSharper disable once UnusedMember.Global
+        [CliGroupCommand("com.github.hkrn.ndmf-vrm-exporter", "Export the avatar to VRM in current scene", MainThreadRequired = true,
             Effect = CommandEffect.Destructive)]
         internal static ExitCode Export(CommandContext context,
-            [CliArg("name", "name to export an avatar")] string avatarName,
-            [CliArg("directory", "directory to export an avatar")] string directory)
+            [CliArg("name", "name to export the avatar")] string avatarName,
+            [CliArg("directory", "directory path from `ProjectPaths.AuthoringRoot` to export the avatar")] string directoryPath)
         {
             var platform = NdmfVrmExporterPlatform.Instance;
             GameObject? originAvatarRoot = null;
             foreach (var item in UnityEngine.Object.FindObjectsByType<NdmfVrmExporterComponent>(
                          FindObjectsSortMode.None))
             {
-                if (!string.IsNullOrEmpty(avatarName) && !item.gameObject.name.Equals(avatarName))
+                if (!item.gameObject.activeInHierarchy ||
+                    (!string.IsNullOrEmpty(avatarName) && !item.gameObject.name.Equals(avatarName)))
                 {
+                    context.Log.Debug($"Found avatar {item.gameObject} will be skipped due to inactive or not matched");
                     continue;
                 }
 
                 if (!originAvatarRoot)
                 {
                     originAvatarRoot = item.gameObject;
-                    context.Log.Info($"Exporting avatar will be {originAvatarRoot.name}");
+                    context.Log.Info($"Exporting avatar will be {originAvatarRoot}");
                 }
-                else
+                else if (originAvatarRoot)
                 {
-                    context.Log.Warning($"Duplicated avatar {item.gameObject.name} will be ignored");
+                    context.Log.Warning($"Duplicated avatar {item.gameObject} will be ignored");
                 }
             }
 
@@ -61,7 +66,7 @@ namespace com.github.hkrn
                 using var scope2 = new OverrideTemporaryDirectoryScope(null);
                 var buildContext = AvatarProcessor.ProcessAvatar(avatarRoot, platform);
                 var component = avatarRoot.GetComponent<NdmfVrmExporterComponent>();
-                var exportPath = GetExportPath(avatarRoot, directory);
+                var exportPath = GetExportPath(avatarRoot, directoryPath);
                 var outputDirectory = Path.GetDirectoryName(exportPath) ?? string.Empty;
                 var outputFileNameWithoutExtension = Path.GetFileNameWithoutExtension(exportPath) ?? string.Empty;
                 var baseOutputPath = Path.Join(outputDirectory, outputFileNameWithoutExtension);
@@ -90,15 +95,16 @@ namespace com.github.hkrn
             }
         }
 
-        private static string GetExportPath(GameObject avatarRoot, string directory)
+        private static string GetExportPath(GameObject avatarRoot, string directoryPath)
         {
             var filename = $"{avatarRoot.name}.vrm";
-            if (!string.IsNullOrEmpty(directory))
+            if (!string.IsNullOrEmpty(directoryPath))
             {
-                return string.Join('/', ProjectPaths.AuthoringRoot, directory, filename);
+                return string.Join('/', ProjectPaths.AuthoringRoot, directoryPath, filename);
             }
             return string.Join('/', ProjectPaths.AuthoringRoot, "NDMF VRM Exporter",
                 SceneManager.GetActiveScene().name, filename);
         }
     }
 }
+#endif // NVE_HAS_UNITY_PIPELINE
