@@ -4,6 +4,8 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Runtime.CompilerServices;
+using com.github.hkrn.nve.editor;
+using com.github.hkrn.nve.runtime;
 using nadena.dev.ndmf;
 using nadena.dev.ndmf.platform;
 using nadena.dev.ndmf.ui;
@@ -38,7 +40,7 @@ using Anatawa12.AvatarOptimizer;
 #endif // NVE_HAS_AVATAR_OPTIMIZER
 
 // ReSharper disable once CheckNamespace
-namespace com.github.hkrn
+namespace com.github.hkrn.nve.tests
 {
     internal sealed class ExporterTest
     {
@@ -105,10 +107,10 @@ namespace com.github.hkrn
             PlatformRegistry.PlatformProviders[NdmfVrmExporterPlatform.Instance.QualifiedName],
         };
 
-        private static gltf.ObjectID FindHumanBodyNodeIndex(uint hipNodeId, HumanBodyBones bone)
+        private static runtime.gltf.ObjectID FindHumanBodyNodeIndex(uint hipNodeId, HumanBodyBones bone)
         {
             var index = (uint)HumanBodyBoneNames.FindIndex((name) => name.Item1 == bone);
-            return new gltf.ObjectID(hipNodeId + index);
+            return new runtime.gltf.ObjectID(hipNodeId + index);
         }
 
         private static GameObject CreateRootGameObject([CallerMemberName] string name = "")
@@ -120,7 +122,7 @@ namespace com.github.hkrn
         }
 
         private static void SetupDummyHumanoidAvatar(GameObject root, uint rootNodeId,
-            IDictionary<Transform, gltf.ObjectID> nodes)
+            IDictionary<Transform, runtime.gltf.ObjectID> nodes)
         {
             var human = new List<HumanBone>();
             var skeleton = new List<SkeletonBone>()
@@ -175,7 +177,7 @@ namespace com.github.hkrn
                     rotation = child.transform.localRotation,
                     scale = child.transform.localScale,
                 });
-                nodes.Add(child.transform, new gltf.ObjectID(rootNodeId++));
+                nodes.Add(child.transform, new runtime.gltf.ObjectID(rootNodeId++));
                 parents.Add(boneName, child.transform);
             }
 
@@ -196,28 +198,28 @@ namespace com.github.hkrn
             animator.avatar = AvatarBuilder.BuildHumanAvatar(root, humanoid);
         }
 
-        private static gltf.Root NewEmptyGltfRoot()
+        private static runtime.gltf.Root NewEmptyGltfRoot()
         {
-            return new gltf.Root
+            return new runtime.gltf.Root
             {
-                Accessors = new List<gltf.accessor.Accessor>(),
-                Asset = new gltf.asset.Asset
+                Accessors = new List<runtime.gltf.accessor.Accessor>(),
+                Asset = new runtime.gltf.asset.Asset
                 {
                     Version = "2.0",
                 },
-                Buffers = new List<gltf.buffer.Buffer>(),
-                BufferViews = new List<gltf.buffer.BufferView>(),
+                Buffers = new List<runtime.gltf.buffer.Buffer>(),
+                BufferViews = new List<runtime.gltf.buffer.BufferView>(),
                 Extensions = new Dictionary<string, JToken>(),
                 ExtensionsUsed = new List<string>(),
-                Images = new List<gltf.buffer.Image>(),
-                Materials = new List<gltf.material.Material>(),
-                Meshes = new List<gltf.mesh.Mesh>(),
-                Nodes = new List<gltf.node.Node>(),
-                Samplers = new List<gltf.material.Sampler>(),
-                Scenes = new List<gltf.scene.Scene>(),
-                Scene = new gltf.ObjectID(0),
-                Skins = new List<gltf.node.Skin>(),
-                Textures = new List<gltf.material.Texture>(),
+                Images = new List<runtime.gltf.buffer.Image>(),
+                Materials = new List<runtime.gltf.material.Material>(),
+                Meshes = new List<runtime.gltf.mesh.Mesh>(),
+                Nodes = new List<runtime.gltf.node.Node>(),
+                Samplers = new List<runtime.gltf.material.Sampler>(),
+                Scenes = new List<runtime.gltf.scene.Scene>(),
+                Scene = new runtime.gltf.ObjectID(0),
+                Skins = new List<runtime.gltf.node.Skin>(),
+                Textures = new List<runtime.gltf.material.Texture>(),
             };
         }
 
@@ -233,10 +235,10 @@ namespace com.github.hkrn
             ErrorReportWindow.DISABLE_WINDOW = false;
         }
 
-        [TestCase(null, gltf.material.AlphaMode.Opaque, null)]
-        [TestCase("Transparent", gltf.material.AlphaMode.Blend, null)]
-        [TestCase("TransparentCutout", gltf.material.AlphaMode.Mask, 0.5f)]
-        public void ExportGltfMaterial(string tag, gltf.material.AlphaMode alphaMode, float? alphaCutoff)
+        [TestCase(null, runtime.gltf.material.AlphaMode.Opaque, null)]
+        [TestCase("Transparent", runtime.gltf.material.AlphaMode.Blend, null)]
+        [TestCase("TransparentCutout", runtime.gltf.material.AlphaMode.Mask, 0.5f)]
+        public void ExportGltfMaterial(string tag, runtime.gltf.material.AlphaMode alphaMode, float? alphaCutoff)
         {
             var root = CreateRootGameObject();
             root.AddComponent<NdmfVrmExporterComponent>();
@@ -265,7 +267,7 @@ namespace com.github.hkrn
             material.SetTexture($"_OcclusionMap", Texture2D.grayTexture);
             material.SetTexture($"_MetallicGlossMap", Texture2D.redTexture);
             var gltfRoot = NewEmptyGltfRoot();
-            var gltfExporter = new gltf.exporter.Exporter();
+            var gltfExporter = new runtime.gltf.exporter.Exporter();
             var materialExporter = new GltfMaterialExporter(gltfRoot, gltfExporter, extensionUsed);
             var overrides = new GltfMaterialExporter.ExportOverrides
             {
@@ -275,48 +277,48 @@ namespace com.github.hkrn
             var logger = new UnityConsoleLogger();
             var m = materialExporter.Export(material, overrides, logger);
             Assert.That(JsonConvert.SerializeObject(m), Is.EqualTo(JsonConvert.SerializeObject(
-                new gltf.material.Material
+                new runtime.gltf.material.Material
                 {
                     AlphaMode = alphaMode,
                     AlphaCutoff = alphaCutoff,
                     DoubleSided = true,
                     EmissiveFactor = System.Numerics.Vector3.Zero,
-                    NormalTexture = new gltf.material.NormalTextureInfo
+                    NormalTexture = new runtime.gltf.material.NormalTextureInfo
                     {
-                        Index = new gltf.ObjectID(1),
+                        Index = new runtime.gltf.ObjectID(1),
                         Scale = 0.5f,
                         Extensions = new Dictionary<string, JToken>(),
                     },
-                    OcclusionTexture = new gltf.material.OcclusionTextureInfo
+                    OcclusionTexture = new runtime.gltf.material.OcclusionTextureInfo
                     {
-                        Index = new gltf.ObjectID(2),
+                        Index = new runtime.gltf.ObjectID(2),
                         Strength = 1,
                         Extensions = new Dictionary<string, JToken>(),
                     },
-                    PbrMetallicRoughness = new gltf.material.PbrMetallicRoughness
+                    PbrMetallicRoughness = new runtime.gltf.material.PbrMetallicRoughness
                     {
                         BaseColorFactor = new System.Numerics.Vector4(1, 0, 1, 1),
-                        BaseColorTexture = new gltf.material.TextureInfo
+                        BaseColorTexture = new runtime.gltf.material.TextureInfo
                         {
-                            Index = new gltf.ObjectID(0),
+                            Index = new runtime.gltf.ObjectID(0),
                             Extensions = new Dictionary<string, JToken>(),
                         },
-                        MetallicRoughnessTexture = new gltf.material.TextureInfo
+                        MetallicRoughnessTexture = new runtime.gltf.material.TextureInfo
                         {
-                            Index = new gltf.ObjectID(3),
+                            Index = new runtime.gltf.ObjectID(3),
                             Extensions = new Dictionary<string, JToken>(),
                         },
                         MetallicFactor = 1,
                         RoughnessFactor = 1,
                     },
-                    Name = new gltf.UnicodeString("Material"),
+                    Name = new runtime.gltf.UnicodeString("Material"),
                 })));
         }
 
-        [TestCase(null, gltf.material.AlphaMode.Opaque, null)]
-        [TestCase("Transparent", gltf.material.AlphaMode.Blend, null)]
-        [TestCase("TransparentCutout", gltf.material.AlphaMode.Mask, 0.5f)]
-        public void ExportGltfEmissiveMaterial(string tag, gltf.material.AlphaMode alphaMode, float? alphaCutoff)
+        [TestCase(null, runtime.gltf.material.AlphaMode.Opaque, null)]
+        [TestCase("Transparent", runtime.gltf.material.AlphaMode.Blend, null)]
+        [TestCase("TransparentCutout", runtime.gltf.material.AlphaMode.Mask, 0.5f)]
+        public void ExportGltfEmissiveMaterial(string tag, runtime.gltf.material.AlphaMode alphaMode, float? alphaCutoff)
         {
             var root = CreateRootGameObject();
             root.AddComponent<NdmfVrmExporterComponent>();
@@ -347,7 +349,7 @@ namespace com.github.hkrn
             material.SetTexture($"_MetallicGlossMap", Texture2D.redTexture);
             material.SetKeyword(new LocalKeyword(shader, "_EMISSION"), true);
             var gltfRoot = NewEmptyGltfRoot();
-            var gltfExporter = new gltf.exporter.Exporter();
+            var gltfExporter = new runtime.gltf.exporter.Exporter();
             var materialExporter = new GltfMaterialExporter(gltfRoot, gltfExporter, extensionUsed);
             var overrides = new GltfMaterialExporter.ExportOverrides
             {
@@ -357,46 +359,46 @@ namespace com.github.hkrn
             var logger = new UnityConsoleLogger();
             var m = materialExporter.Export(material, overrides, logger);
             Assert.That(JsonConvert.SerializeObject(m), Is.EqualTo(JsonConvert.SerializeObject(
-                new gltf.material.Material
+                new runtime.gltf.material.Material
                 {
                     AlphaMode = alphaMode,
                     AlphaCutoff = alphaCutoff,
                     DoubleSided = true,
                     EmissiveFactor = new System.Numerics.Vector3(0.0f, 1.0f, 0.0f),
-                    EmissiveTexture = new gltf.material.TextureInfo
+                    EmissiveTexture = new runtime.gltf.material.TextureInfo
                     {
-                        Index = new gltf.ObjectID(1),
+                        Index = new runtime.gltf.ObjectID(1),
                         Extensions = new Dictionary<string, JToken>(),
                     },
-                    NormalTexture = new gltf.material.NormalTextureInfo
+                    NormalTexture = new runtime.gltf.material.NormalTextureInfo
                     {
-                        Index = new gltf.ObjectID(2),
+                        Index = new runtime.gltf.ObjectID(2),
                         Scale = 0.5f,
                         Extensions = new Dictionary<string, JToken>(),
                     },
-                    OcclusionTexture = new gltf.material.OcclusionTextureInfo
+                    OcclusionTexture = new runtime.gltf.material.OcclusionTextureInfo
                     {
-                        Index = new gltf.ObjectID(3),
+                        Index = new runtime.gltf.ObjectID(3),
                         Strength = 1,
                         Extensions = new Dictionary<string, JToken>(),
                     },
-                    PbrMetallicRoughness = new gltf.material.PbrMetallicRoughness
+                    PbrMetallicRoughness = new runtime.gltf.material.PbrMetallicRoughness
                     {
                         BaseColorFactor = new System.Numerics.Vector4(1, 0, 1, 1),
-                        BaseColorTexture = new gltf.material.TextureInfo
+                        BaseColorTexture = new runtime.gltf.material.TextureInfo
                         {
-                            Index = new gltf.ObjectID(0),
+                            Index = new runtime.gltf.ObjectID(0),
                             Extensions = new Dictionary<string, JToken>(),
                         },
-                        MetallicRoughnessTexture = new gltf.material.TextureInfo
+                        MetallicRoughnessTexture = new runtime.gltf.material.TextureInfo
                         {
-                            Index = new gltf.ObjectID(4),
+                            Index = new runtime.gltf.ObjectID(4),
                             Extensions = new Dictionary<string, JToken>(),
                         },
                         MetallicFactor = 1,
                         RoughnessFactor = 1,
                     },
-                    Name = new gltf.UnicodeString("EmissiveMaterial"),
+                    Name = new runtime.gltf.UnicodeString("EmissiveMaterial"),
                 })));
         }
 
@@ -419,7 +421,7 @@ namespace com.github.hkrn
             material.SetKeyword(new LocalKeyword(shader, "_EMISSION"), true);
 
             var gltfRoot = NewEmptyGltfRoot();
-            var gltfExporter = new gltf.exporter.Exporter();
+            var gltfExporter = new runtime.gltf.exporter.Exporter();
             var materialExporter = new GltfMaterialExporter(gltfRoot, gltfExporter, extensionUsed);
             var overrides = new GltfMaterialExporter.ExportOverrides()
             {
@@ -428,21 +430,21 @@ namespace com.github.hkrn
             var logger = new UnityConsoleLogger();
             var m = materialExporter.Export(material, overrides, logger);
             Assert.That(JsonConvert.SerializeObject(m), Is.EqualTo(JsonConvert.SerializeObject(
-                new gltf.material.Material
+                new runtime.gltf.material.Material
                 {
-                    AlphaMode = gltf.material.AlphaMode.Opaque,
+                    AlphaMode = runtime.gltf.material.AlphaMode.Opaque,
                     DoubleSided = false,
                     EmissiveFactor = System.Numerics.Vector3.One,
-                    PbrMetallicRoughness = new gltf.material.PbrMetallicRoughness
+                    PbrMetallicRoughness = new runtime.gltf.material.PbrMetallicRoughness
                     {
                         BaseColorFactor = new System.Numerics.Vector4(1, 1, 1, 1),
                     },
-                    Name = new gltf.UnicodeString("Material"),
+                    Name = new runtime.gltf.UnicodeString("Material"),
                     Extensions = new Dictionary<string, JToken>()
                     {
                         {
-                            gltf.extensions.KhrMaterialsEmissiveStrength.Name,
-                            gltf.Document.SaveAsNode(new gltf.extensions.KhrMaterialsEmissiveStrength
+                            runtime.gltf.extensions.KhrMaterialsEmissiveStrength.Name,
+                            runtime.gltf.Document.SaveAsNode(new runtime.gltf.extensions.KhrMaterialsEmissiveStrength
                             {
                                 EmissiveStrength = emissiveStrength,
                             })
@@ -461,7 +463,7 @@ namespace com.github.hkrn
         {
             var root = CreateRootGameObject();
             var assetSaver = new NullAssetSaver();
-            var nodes = new Dictionary<Transform, gltf.ObjectID>();
+            var nodes = new Dictionary<Transform, runtime.gltf.ObjectID>();
             var sourceNode = new GameObject
             {
                 transform =
@@ -476,10 +478,10 @@ namespace com.github.hkrn
                     parent = root.transform
                 }
             };
-            var nodeId = new gltf.ObjectID(42);
+            var nodeId = new runtime.gltf.ObjectID(42);
             nodes.Add(sourceNode.transform, nodeId);
-            nodes.Add(sourceNodeIgnored.transform, new gltf.ObjectID(43));
-            var allMorphTargets = new Dictionary<string, (gltf.ObjectID, int)>();
+            nodes.Add(sourceNodeIgnored.transform, new runtime.gltf.ObjectID(43));
+            var allMorphTargets = new Dictionary<string, (runtime.gltf.ObjectID, int)>();
             var extensionUsed = new HashSet<string>();
             var logger = new UnityConsoleLogger();
             var exporter = new VrmRootExporter(root, assetSaver, logger, nodes, allMorphTargets, extensionUsed);
@@ -507,14 +509,14 @@ namespace com.github.hkrn
                     weight = 1.0f,
                 },
             });
-            var nodeConstraint = exporter.ExportNodeConstraint(node.transform, gltf.ObjectID.Null);
+            var nodeConstraint = exporter.ExportNodeConstraint(node.transform, runtime.gltf.ObjectID.Null);
             Assert.That(JsonConvert.SerializeObject(nodeConstraint), Is.EqualTo(JsonConvert.SerializeObject(
-                new vrm.constraint.NodeConstraint
+                new runtime.vrm.constraint.NodeConstraint
                 {
                     SpecVersion = "1.0",
-                    Constraint = new vrm.constraint.Constraint
+                    Constraint = new runtime.vrm.constraint.Constraint
                     {
-                        Aim = new vrm.constraint.AimConstraint
+                        Aim = new runtime.vrm.constraint.AimConstraint
                         {
                             Source = nodeId,
                             AimAxis = expectedAimAxis,
@@ -529,7 +531,7 @@ namespace com.github.hkrn
         {
             var root = CreateRootGameObject();
             var assetSaver = new NullAssetSaver();
-            var nodes = new Dictionary<Transform, gltf.ObjectID>();
+            var nodes = new Dictionary<Transform, runtime.gltf.ObjectID>();
             var sourceNode = new GameObject
             {
                 transform =
@@ -544,10 +546,10 @@ namespace com.github.hkrn
                     parent = root.transform
                 }
             };
-            var nodeId = new gltf.ObjectID(42);
+            var nodeId = new runtime.gltf.ObjectID(42);
             nodes.Add(sourceNode.transform, nodeId);
-            nodes.Add(sourceNodeIgnored.transform, new gltf.ObjectID(43));
-            var allMorphTargets = new Dictionary<string, (gltf.ObjectID, int)>();
+            nodes.Add(sourceNodeIgnored.transform, new runtime.gltf.ObjectID(43));
+            var allMorphTargets = new Dictionary<string, (runtime.gltf.ObjectID, int)>();
             var extensionUsed = new HashSet<string>();
             var logger = new UnityConsoleLogger();
             var exporter = new VrmRootExporter(root, assetSaver, logger, nodes, allMorphTargets, extensionUsed);
@@ -575,14 +577,14 @@ namespace com.github.hkrn
                     weight = 1.0f,
                 },
             });
-            var nodeConstraint = exporter.ExportNodeConstraint(node.transform, gltf.ObjectID.Null);
+            var nodeConstraint = exporter.ExportNodeConstraint(node.transform, runtime.gltf.ObjectID.Null);
             Assert.That(JsonConvert.SerializeObject(nodeConstraint), Is.EqualTo(JsonConvert.SerializeObject(
-                new vrm.constraint.NodeConstraint
+                new runtime.vrm.constraint.NodeConstraint
                 {
                     SpecVersion = "1.0",
-                    Constraint = new vrm.constraint.Constraint
+                    Constraint = new runtime.vrm.constraint.Constraint
                     {
-                        Rotation = new vrm.constraint.RotationConstraint
+                        Rotation = new runtime.vrm.constraint.RotationConstraint
                         {
                             Source = nodeId,
                             Weight = 0.25f,
@@ -598,7 +600,7 @@ namespace com.github.hkrn
         {
             var root = CreateRootGameObject();
             var assetSaver = new NullAssetSaver();
-            var nodes = new Dictionary<Transform, gltf.ObjectID>();
+            var nodes = new Dictionary<Transform, runtime.gltf.ObjectID>();
             var sourceNode = new GameObject
             {
                 transform =
@@ -613,10 +615,10 @@ namespace com.github.hkrn
                     parent = root.transform
                 }
             };
-            var nodeId = new gltf.ObjectID(42);
+            var nodeId = new runtime.gltf.ObjectID(42);
             nodes.Add(sourceNode.transform, nodeId);
-            nodes.Add(sourceNodeIgnored.transform, new gltf.ObjectID(43));
-            var allMorphTargets = new Dictionary<string, (gltf.ObjectID, int)>();
+            nodes.Add(sourceNodeIgnored.transform, new runtime.gltf.ObjectID(43));
+            var allMorphTargets = new Dictionary<string, (runtime.gltf.ObjectID, int)>();
             var extensionUsed = new HashSet<string>();
             var logger = new UnityConsoleLogger();
             var exporter = new VrmRootExporter(root, assetSaver, logger, nodes, allMorphTargets, extensionUsed);
@@ -644,14 +646,14 @@ namespace com.github.hkrn
                     weight = 1.0f,
                 },
             });
-            var nodeConstraint = exporter.ExportNodeConstraint(node.transform, gltf.ObjectID.Null);
+            var nodeConstraint = exporter.ExportNodeConstraint(node.transform, runtime.gltf.ObjectID.Null);
             Assert.That(JsonConvert.SerializeObject(nodeConstraint), Is.EqualTo(JsonConvert.SerializeObject(
-                new vrm.constraint.NodeConstraint
+                new runtime.vrm.constraint.NodeConstraint
                 {
                     SpecVersion = "1.0",
-                    Constraint = new vrm.constraint.Constraint
+                    Constraint = new runtime.vrm.constraint.Constraint
                     {
-                        Roll = new vrm.constraint.RollConstraint
+                        Roll = new runtime.vrm.constraint.RollConstraint
                         {
                             RollAxis = rollAxis,
                             Source = nodeId,
@@ -666,9 +668,9 @@ namespace com.github.hkrn
         {
             var root = CreateRootGameObject();
             var assetSaver = new NullAssetSaver();
-            var nodes = new Dictionary<Transform, gltf.ObjectID>();
-            var nodeId = new gltf.ObjectID(42);
-            var allMorphTargets = new Dictionary<string, (gltf.ObjectID, int)>();
+            var nodes = new Dictionary<Transform, runtime.gltf.ObjectID>();
+            var nodeId = new runtime.gltf.ObjectID(42);
+            var allMorphTargets = new Dictionary<string, (runtime.gltf.ObjectID, int)>();
             var extensionUsed = new HashSet<string>();
             var logger = new UnityConsoleLogger();
             var exporter = new VrmRootExporter(root, assetSaver, logger, nodes, allMorphTargets, extensionUsed);
@@ -683,12 +685,12 @@ namespace com.github.hkrn
             constraint.constraintActive = true;
             var nodeConstraint = exporter.ExportNodeConstraint(node.transform, nodeId);
             Assert.That(JsonConvert.SerializeObject(nodeConstraint), Is.EqualTo(JsonConvert.SerializeObject(
-                new vrm.constraint.NodeConstraint
+                new runtime.vrm.constraint.NodeConstraint
                 {
                     SpecVersion = "1.0",
-                    Constraint = new vrm.constraint.Constraint
+                    Constraint = new runtime.vrm.constraint.Constraint
                     {
-                        Rotation = new vrm.constraint.RotationConstraint
+                        Rotation = new runtime.vrm.constraint.RotationConstraint
                         {
                             Source = nodeId,
                         }
@@ -701,8 +703,8 @@ namespace com.github.hkrn
         public void ExportHumanoid()
         {
             const uint rootNodeId = 42u;
-            var thumbnailNodeId = new gltf.ObjectID(1023);
-            var visemeNodeId = new gltf.ObjectID(rootNodeId);
+            var thumbnailNodeId = new runtime.gltf.ObjectID(1023);
+            var visemeNodeId = new runtime.gltf.ObjectID(rootNodeId);
             var root = new GameObject
             {
                 name = "Humanoid(Clone)",
@@ -712,13 +714,13 @@ namespace com.github.hkrn
                     position = new Vector3(10, 10, 10)
                 }
             };
-            var nodes = new Dictionary<Transform, gltf.ObjectID>
+            var nodes = new Dictionary<Transform, runtime.gltf.ObjectID>
             {
-                { root.transform, new gltf.ObjectID(rootNodeId) }
+                { root.transform, new runtime.gltf.ObjectID(rootNodeId) }
             };
             const uint hipNodeId = rootNodeId + 1;
             SetupDummyHumanoidAvatar(root, hipNodeId, nodes);
-            var allMorphTargets = new Dictionary<string, (gltf.ObjectID, int)>();
+            var allMorphTargets = new Dictionary<string, (runtime.gltf.ObjectID, int)>();
             var blendShapeIndex = 0;
             var vrmComponent = root.AddComponent<NdmfVrmExporterComponent>();
             vrmComponent.version = "1.0";
@@ -743,20 +745,20 @@ namespace com.github.hkrn
             vrmComponent.thirdPartyLicenses = "MPL";
             vrmComponent.otherLicenseUrl = "https://www.mozilla.org/en-US/MPL/2.0/";
             vrmComponent.expressionPresetAngryBlendShape.baseType = VrmExpressionProperty.BaseType.BlendShape;
-            vrmComponent.expressionPresetAngryBlendShape.blendShapeName = nameof(vrm.core.Preset.Angry);
-            vrmComponent.expressionPresetAngryBlendShape.overrideBlink = vrm.core.ExpressionOverrideType.None;
-            vrmComponent.expressionPresetAngryBlendShape.overrideLookAt = vrm.core.ExpressionOverrideType.None;
-            vrmComponent.expressionPresetAngryBlendShape.overrideMouth = vrm.core.ExpressionOverrideType.None;
+            vrmComponent.expressionPresetAngryBlendShape.blendShapeName = nameof(runtime.vrm.core.Preset.Angry);
+            vrmComponent.expressionPresetAngryBlendShape.overrideBlink = runtime.vrm.core.ExpressionOverrideType.None;
+            vrmComponent.expressionPresetAngryBlendShape.overrideLookAt = runtime.vrm.core.ExpressionOverrideType.None;
+            vrmComponent.expressionPresetAngryBlendShape.overrideMouth = runtime.vrm.core.ExpressionOverrideType.None;
             vrmComponent.expressionPresetHappyBlendShape.baseType = VrmExpressionProperty.BaseType.BlendShape;
-            vrmComponent.expressionPresetHappyBlendShape.blendShapeName = nameof(vrm.core.Preset.Happy);
-            vrmComponent.expressionPresetHappyBlendShape.overrideBlink = vrm.core.ExpressionOverrideType.Block;
-            vrmComponent.expressionPresetHappyBlendShape.overrideLookAt = vrm.core.ExpressionOverrideType.Block;
-            vrmComponent.expressionPresetHappyBlendShape.overrideMouth = vrm.core.ExpressionOverrideType.Block;
+            vrmComponent.expressionPresetHappyBlendShape.blendShapeName = nameof(runtime.vrm.core.Preset.Happy);
+            vrmComponent.expressionPresetHappyBlendShape.overrideBlink = runtime.vrm.core.ExpressionOverrideType.Block;
+            vrmComponent.expressionPresetHappyBlendShape.overrideLookAt = runtime.vrm.core.ExpressionOverrideType.Block;
+            vrmComponent.expressionPresetHappyBlendShape.overrideMouth = runtime.vrm.core.ExpressionOverrideType.Block;
             vrmComponent.expressionPresetRelaxedBlendShape.baseType = VrmExpressionProperty.BaseType.BlendShape;
-            vrmComponent.expressionPresetRelaxedBlendShape.blendShapeName = nameof(vrm.core.Preset.Relaxed);
-            vrmComponent.expressionPresetRelaxedBlendShape.overrideBlink = vrm.core.ExpressionOverrideType.Blend;
-            vrmComponent.expressionPresetRelaxedBlendShape.overrideLookAt = vrm.core.ExpressionOverrideType.Blend;
-            vrmComponent.expressionPresetRelaxedBlendShape.overrideMouth = vrm.core.ExpressionOverrideType.Blend;
+            vrmComponent.expressionPresetRelaxedBlendShape.blendShapeName = nameof(runtime.vrm.core.Preset.Relaxed);
+            vrmComponent.expressionPresetRelaxedBlendShape.overrideBlink = runtime.vrm.core.ExpressionOverrideType.Blend;
+            vrmComponent.expressionPresetRelaxedBlendShape.overrideLookAt = runtime.vrm.core.ExpressionOverrideType.Blend;
+            vrmComponent.expressionPresetRelaxedBlendShape.overrideMouth = runtime.vrm.core.ExpressionOverrideType.Blend;
             vrmComponent.expressionPresetSadBlendShape.baseType = VrmExpressionProperty.BaseType.AnimationClip;
             var animationClip = new AnimationClip();
             var curve = new AnimationCurve(new Keyframe[]
@@ -768,13 +770,13 @@ namespace com.github.hkrn
             {
                 path = root.name,
                 type = typeof(SkinnedMeshRenderer),
-                propertyName = $"blendShape.{nameof(vrm.core.Preset.Sad)}"
+                propertyName = $"blendShape.{nameof(runtime.vrm.core.Preset.Sad)}"
             };
             AnimationUtility.SetEditorCurve(animationClip, binding, curve);
             vrmComponent.expressionPresetSadBlendShape.blendShapeAnimationClip = animationClip;
-            vrmComponent.expressionPresetSadBlendShape.blendShapeName = nameof(vrm.core.Preset.Sad);
+            vrmComponent.expressionPresetSadBlendShape.blendShapeName = nameof(runtime.vrm.core.Preset.Sad);
             vrmComponent.expressionPresetSurprisedBlendShape.baseType = VrmExpressionProperty.BaseType.BlendShape;
-            vrmComponent.expressionPresetSurprisedBlendShape.blendShapeName = nameof(vrm.core.Preset.Surprised);
+            vrmComponent.expressionPresetSurprisedBlendShape.blendShapeName = nameof(runtime.vrm.core.Preset.Surprised);
             vrmComponent.expressionCustomBlendShapes.Add(new VrmExpressionProperty
             {
                 baseType = VrmExpressionProperty.BaseType.BlendShape,
@@ -785,33 +787,33 @@ namespace com.github.hkrn
             vrchatComponent.lipSync = VRC_AvatarDescriptor.LipSyncStyle.VisemeBlendShape;
             vrchatComponent.VisemeBlendShapes = new string[(uint)VRC_AvatarDescriptor.Viseme.Count];
             vrchatComponent.VisemeBlendShapes[(uint)VRC_AvatarDescriptor.Viseme.aa] =
-                nameof(vrm.core.Preset.Aa);
+                nameof(runtime.vrm.core.Preset.Aa);
             vrchatComponent.VisemeBlendShapes[(uint)VRC_AvatarDescriptor.Viseme.ih] =
-                nameof(vrm.core.Preset.Ih);
+                nameof(runtime.vrm.core.Preset.Ih);
             vrchatComponent.VisemeBlendShapes[(uint)VRC_AvatarDescriptor.Viseme.ou] =
-                nameof(vrm.core.Preset.Ou);
+                nameof(runtime.vrm.core.Preset.Ou);
             vrchatComponent.VisemeBlendShapes[(uint)VRC_AvatarDescriptor.Viseme.E] =
-                nameof(vrm.core.Preset.Ee);
+                nameof(runtime.vrm.core.Preset.Ee);
             vrchatComponent.VisemeBlendShapes[(uint)VRC_AvatarDescriptor.Viseme.oh] =
-                nameof(vrm.core.Preset.Oh);
+                nameof(runtime.vrm.core.Preset.Oh);
             var skinnedMeshRenderer = root.AddComponent<SkinnedMeshRenderer>();
             skinnedMeshRenderer.sharedMesh = new Mesh();
             vrchatComponent.VisemeSkinnedMesh = skinnedMeshRenderer;
             var presetBlendShapeNames = new[]
             {
-                nameof(vrm.core.Preset.Aa),
-                nameof(vrm.core.Preset.Ih),
-                nameof(vrm.core.Preset.Ou),
-                nameof(vrm.core.Preset.Ee),
-                nameof(vrm.core.Preset.Oh),
-                nameof(vrm.core.Preset.Angry),
-                nameof(vrm.core.Preset.Happy),
-                nameof(vrm.core.Preset.Relaxed),
-                nameof(vrm.core.Preset.Sad),
-                nameof(vrm.core.Preset.Surprised),
-                nameof(vrm.core.Preset.Blink),
-                nameof(vrm.core.Preset.LookUp),
-                nameof(vrm.core.Preset.LookDown),
+                nameof(runtime.vrm.core.Preset.Aa),
+                nameof(runtime.vrm.core.Preset.Ih),
+                nameof(runtime.vrm.core.Preset.Ou),
+                nameof(runtime.vrm.core.Preset.Ee),
+                nameof(runtime.vrm.core.Preset.Oh),
+                nameof(runtime.vrm.core.Preset.Angry),
+                nameof(runtime.vrm.core.Preset.Happy),
+                nameof(runtime.vrm.core.Preset.Relaxed),
+                nameof(runtime.vrm.core.Preset.Sad),
+                nameof(runtime.vrm.core.Preset.Surprised),
+                nameof(runtime.vrm.core.Preset.Blink),
+                nameof(runtime.vrm.core.Preset.LookUp),
+                nameof(runtime.vrm.core.Preset.LookDown),
                 "Custom",
             };
             foreach (var blendShapeName in presetBlendShapeNames)
@@ -827,9 +829,9 @@ namespace com.github.hkrn
                 eyelidType = VRCAvatarDescriptor.EyelidType.Blendshapes,
                 eyelidsBlendshapes = new[]
                 {
-                    Array.IndexOf(presetBlendShapeNames, nameof(vrm.core.Preset.Blink)),
-                    Array.IndexOf(presetBlendShapeNames, nameof(vrm.core.Preset.LookUp)),
-                    Array.IndexOf(presetBlendShapeNames, nameof(vrm.core.Preset.LookDown)),
+                    Array.IndexOf(presetBlendShapeNames, nameof(runtime.vrm.core.Preset.Blink)),
+                    Array.IndexOf(presetBlendShapeNames, nameof(runtime.vrm.core.Preset.LookUp)),
+                    Array.IndexOf(presetBlendShapeNames, nameof(runtime.vrm.core.Preset.LookDown)),
                 },
                 eyesLookingUp = new VRCAvatarDescriptor.CustomEyeLookSettings.EyeRotations
                 {
@@ -860,226 +862,226 @@ namespace com.github.hkrn
             var core = exporter.ExportCore(thumbnailNodeId);
             Assert.That(core, Is.Not.Null);
             Assert.That(JsonConvert.SerializeObject(core.Humanoid), Is.EqualTo(JsonConvert.SerializeObject(
-                new vrm.core.Humanoid
+                new runtime.vrm.core.Humanoid
                 {
-                    HumanBones = new vrm.core.HumanBones
+                    HumanBones = new runtime.vrm.core.HumanBones
                     {
-                        Hips = new vrm.core.HumanBone
+                        Hips = new runtime.vrm.core.HumanBone
                         {
                             Node = FindHumanBodyNodeIndex(hipNodeId, HumanBodyBones.Hips)
                         },
-                        LeftUpperLeg = new vrm.core.HumanBone
+                        LeftUpperLeg = new runtime.vrm.core.HumanBone
                         {
                             Node = FindHumanBodyNodeIndex(hipNodeId, HumanBodyBones.LeftUpperLeg)
                         },
-                        RightUpperLeg = new vrm.core.HumanBone
+                        RightUpperLeg = new runtime.vrm.core.HumanBone
                         {
                             Node = FindHumanBodyNodeIndex(hipNodeId, HumanBodyBones.RightUpperLeg)
                         },
-                        LeftLowerLeg = new vrm.core.HumanBone
+                        LeftLowerLeg = new runtime.vrm.core.HumanBone
                         {
                             Node = FindHumanBodyNodeIndex(hipNodeId, HumanBodyBones.LeftLowerLeg)
                         },
-                        RightLowerLeg = new vrm.core.HumanBone
+                        RightLowerLeg = new runtime.vrm.core.HumanBone
                         {
                             Node = FindHumanBodyNodeIndex(hipNodeId, HumanBodyBones.RightLowerLeg)
                         },
-                        LeftFoot = new vrm.core.HumanBone
+                        LeftFoot = new runtime.vrm.core.HumanBone
                         {
                             Node = FindHumanBodyNodeIndex(hipNodeId, HumanBodyBones.LeftFoot)
                         },
-                        RightFoot = new vrm.core.HumanBone
+                        RightFoot = new runtime.vrm.core.HumanBone
                         {
                             Node = FindHumanBodyNodeIndex(hipNodeId, HumanBodyBones.RightFoot)
                         },
-                        LeftToes = new vrm.core.HumanBone
+                        LeftToes = new runtime.vrm.core.HumanBone
                         {
                             Node = FindHumanBodyNodeIndex(hipNodeId, HumanBodyBones.LeftToes)
                         },
-                        RightToes = new vrm.core.HumanBone
+                        RightToes = new runtime.vrm.core.HumanBone
                         {
                             Node = FindHumanBodyNodeIndex(hipNodeId, HumanBodyBones.RightToes)
                         },
-                        Spine = new vrm.core.HumanBone
+                        Spine = new runtime.vrm.core.HumanBone
                         {
                             Node = FindHumanBodyNodeIndex(hipNodeId, HumanBodyBones.Spine)
                         },
-                        Chest = new vrm.core.HumanBone
+                        Chest = new runtime.vrm.core.HumanBone
                         {
                             Node = FindHumanBodyNodeIndex(hipNodeId, HumanBodyBones.Chest)
                         },
-                        UpperChest = new vrm.core.HumanBone
+                        UpperChest = new runtime.vrm.core.HumanBone
                         {
                             Node = FindHumanBodyNodeIndex(hipNodeId, HumanBodyBones.UpperChest)
                         },
-                        Neck = new vrm.core.HumanBone
+                        Neck = new runtime.vrm.core.HumanBone
                         {
                             Node = FindHumanBodyNodeIndex(hipNodeId, HumanBodyBones.Neck)
                         },
-                        Head = new vrm.core.HumanBone
+                        Head = new runtime.vrm.core.HumanBone
                         {
                             Node = FindHumanBodyNodeIndex(hipNodeId, HumanBodyBones.Head)
                         },
-                        Jaw = new vrm.core.HumanBone
+                        Jaw = new runtime.vrm.core.HumanBone
                         {
                             Node = FindHumanBodyNodeIndex(hipNodeId, HumanBodyBones.Jaw)
                         },
-                        LeftEye = new vrm.core.HumanBone
+                        LeftEye = new runtime.vrm.core.HumanBone
                         {
                             Node = FindHumanBodyNodeIndex(hipNodeId, HumanBodyBones.LeftEye)
                         },
-                        RightEye = new vrm.core.HumanBone
+                        RightEye = new runtime.vrm.core.HumanBone
                         {
                             Node = FindHumanBodyNodeIndex(hipNodeId, HumanBodyBones.RightEye)
                         },
-                        LeftUpperArm = new vrm.core.HumanBone
+                        LeftUpperArm = new runtime.vrm.core.HumanBone
                         {
                             Node = FindHumanBodyNodeIndex(hipNodeId, HumanBodyBones.LeftUpperArm)
                         },
-                        RightUpperArm = new vrm.core.HumanBone
+                        RightUpperArm = new runtime.vrm.core.HumanBone
                         {
                             Node = FindHumanBodyNodeIndex(hipNodeId, HumanBodyBones.RightUpperArm)
                         },
-                        LeftLowerArm = new vrm.core.HumanBone
+                        LeftLowerArm = new runtime.vrm.core.HumanBone
                         {
                             Node = FindHumanBodyNodeIndex(hipNodeId, HumanBodyBones.LeftLowerArm)
                         },
-                        RightLowerArm = new vrm.core.HumanBone
+                        RightLowerArm = new runtime.vrm.core.HumanBone
                         {
                             Node = FindHumanBodyNodeIndex(hipNodeId, HumanBodyBones.RightLowerArm)
                         },
-                        LeftHand = new vrm.core.HumanBone
+                        LeftHand = new runtime.vrm.core.HumanBone
                         {
                             Node = FindHumanBodyNodeIndex(hipNodeId, HumanBodyBones.LeftHand)
                         },
-                        RightHand = new vrm.core.HumanBone
+                        RightHand = new runtime.vrm.core.HumanBone
                         {
                             Node = FindHumanBodyNodeIndex(hipNodeId, HumanBodyBones.RightHand)
                         },
-                        LeftThumbMetacarpal = new vrm.core.HumanBone
+                        LeftThumbMetacarpal = new runtime.vrm.core.HumanBone
                         {
                             Node = FindHumanBodyNodeIndex(hipNodeId, HumanBodyBones.LeftThumbProximal)
                         },
-                        RightThumbMetacarpal = new vrm.core.HumanBone
+                        RightThumbMetacarpal = new runtime.vrm.core.HumanBone
                         {
                             Node = FindHumanBodyNodeIndex(hipNodeId, HumanBodyBones.RightThumbProximal)
                         },
-                        LeftThumbProximal = new vrm.core.HumanBone
+                        LeftThumbProximal = new runtime.vrm.core.HumanBone
                         {
                             Node = FindHumanBodyNodeIndex(hipNodeId, HumanBodyBones.LeftThumbIntermediate)
                         },
-                        RightThumbProximal = new vrm.core.HumanBone
+                        RightThumbProximal = new runtime.vrm.core.HumanBone
                         {
                             Node = FindHumanBodyNodeIndex(hipNodeId, HumanBodyBones.RightThumbIntermediate)
                         },
-                        LeftThumbDistal = new vrm.core.HumanBone
+                        LeftThumbDistal = new runtime.vrm.core.HumanBone
                         {
                             Node = FindHumanBodyNodeIndex(hipNodeId, HumanBodyBones.LeftThumbDistal)
                         },
-                        RightThumbDistal = new vrm.core.HumanBone
+                        RightThumbDistal = new runtime.vrm.core.HumanBone
                         {
                             Node = FindHumanBodyNodeIndex(hipNodeId, HumanBodyBones.RightThumbDistal)
                         },
-                        LeftIndexProximal = new vrm.core.HumanBone
+                        LeftIndexProximal = new runtime.vrm.core.HumanBone
                         {
                             Node = FindHumanBodyNodeIndex(hipNodeId, HumanBodyBones.LeftIndexProximal)
                         },
-                        RightIndexProximal = new vrm.core.HumanBone
+                        RightIndexProximal = new runtime.vrm.core.HumanBone
                         {
                             Node = FindHumanBodyNodeIndex(hipNodeId, HumanBodyBones.RightIndexProximal)
                         },
-                        LeftIndexIntermediate = new vrm.core.HumanBone
+                        LeftIndexIntermediate = new runtime.vrm.core.HumanBone
                         {
                             Node = FindHumanBodyNodeIndex(hipNodeId, HumanBodyBones.LeftIndexIntermediate)
                         },
-                        RightIndexIntermediate = new vrm.core.HumanBone
+                        RightIndexIntermediate = new runtime.vrm.core.HumanBone
                         {
                             Node = FindHumanBodyNodeIndex(hipNodeId, HumanBodyBones.RightIndexIntermediate)
                         },
-                        LeftIndexDistal = new vrm.core.HumanBone
+                        LeftIndexDistal = new runtime.vrm.core.HumanBone
                         {
                             Node = FindHumanBodyNodeIndex(hipNodeId, HumanBodyBones.LeftIndexDistal)
                         },
-                        RightIndexDistal = new vrm.core.HumanBone
+                        RightIndexDistal = new runtime.vrm.core.HumanBone
                         {
                             Node = FindHumanBodyNodeIndex(hipNodeId, HumanBodyBones.RightIndexDistal)
                         },
-                        LeftMiddleProximal = new vrm.core.HumanBone
+                        LeftMiddleProximal = new runtime.vrm.core.HumanBone
                         {
                             Node = FindHumanBodyNodeIndex(hipNodeId, HumanBodyBones.LeftMiddleProximal)
                         },
-                        RightMiddleProximal = new vrm.core.HumanBone
+                        RightMiddleProximal = new runtime.vrm.core.HumanBone
                         {
                             Node = FindHumanBodyNodeIndex(hipNodeId, HumanBodyBones.RightMiddleProximal)
                         },
-                        LeftMiddleIntermediate = new vrm.core.HumanBone
+                        LeftMiddleIntermediate = new runtime.vrm.core.HumanBone
                         {
                             Node = FindHumanBodyNodeIndex(hipNodeId, HumanBodyBones.LeftMiddleIntermediate)
                         },
-                        RightMiddleIntermediate = new vrm.core.HumanBone
+                        RightMiddleIntermediate = new runtime.vrm.core.HumanBone
                         {
                             Node = FindHumanBodyNodeIndex(hipNodeId, HumanBodyBones.RightMiddleIntermediate)
                         },
-                        LeftMiddleDistal = new vrm.core.HumanBone
+                        LeftMiddleDistal = new runtime.vrm.core.HumanBone
                         {
                             Node = FindHumanBodyNodeIndex(hipNodeId, HumanBodyBones.LeftMiddleDistal)
                         },
-                        RightMiddleDistal = new vrm.core.HumanBone
+                        RightMiddleDistal = new runtime.vrm.core.HumanBone
                         {
                             Node = FindHumanBodyNodeIndex(hipNodeId, HumanBodyBones.RightMiddleDistal)
                         },
-                        LeftRingProximal = new vrm.core.HumanBone
+                        LeftRingProximal = new runtime.vrm.core.HumanBone
                         {
                             Node = FindHumanBodyNodeIndex(hipNodeId, HumanBodyBones.LeftRingProximal)
                         },
-                        RightRingProximal = new vrm.core.HumanBone
+                        RightRingProximal = new runtime.vrm.core.HumanBone
                         {
                             Node = FindHumanBodyNodeIndex(hipNodeId, HumanBodyBones.RightRingProximal)
                         },
-                        LeftRingIntermediate = new vrm.core.HumanBone
+                        LeftRingIntermediate = new runtime.vrm.core.HumanBone
                         {
                             Node = FindHumanBodyNodeIndex(hipNodeId, HumanBodyBones.LeftRingIntermediate)
                         },
-                        RightRingIntermediate = new vrm.core.HumanBone
+                        RightRingIntermediate = new runtime.vrm.core.HumanBone
                         {
                             Node = FindHumanBodyNodeIndex(hipNodeId, HumanBodyBones.RightRingIntermediate)
                         },
-                        LeftRingDistal = new vrm.core.HumanBone
+                        LeftRingDistal = new runtime.vrm.core.HumanBone
                         {
                             Node = FindHumanBodyNodeIndex(hipNodeId, HumanBodyBones.LeftRingDistal)
                         },
-                        RightRingDistal = new vrm.core.HumanBone
+                        RightRingDistal = new runtime.vrm.core.HumanBone
                         {
                             Node = FindHumanBodyNodeIndex(hipNodeId, HumanBodyBones.RightRingDistal)
                         },
-                        LeftLittleProximal = new vrm.core.HumanBone
+                        LeftLittleProximal = new runtime.vrm.core.HumanBone
                         {
                             Node = FindHumanBodyNodeIndex(hipNodeId, HumanBodyBones.LeftLittleProximal)
                         },
-                        RightLittleProximal = new vrm.core.HumanBone
+                        RightLittleProximal = new runtime.vrm.core.HumanBone
                         {
                             Node = FindHumanBodyNodeIndex(hipNodeId, HumanBodyBones.RightLittleProximal)
                         },
-                        LeftLittleIntermediate = new vrm.core.HumanBone
+                        LeftLittleIntermediate = new runtime.vrm.core.HumanBone
                         {
                             Node = FindHumanBodyNodeIndex(hipNodeId, HumanBodyBones.LeftLittleIntermediate)
                         },
-                        RightLittleIntermediate = new vrm.core.HumanBone
+                        RightLittleIntermediate = new runtime.vrm.core.HumanBone
                         {
                             Node = FindHumanBodyNodeIndex(hipNodeId, HumanBodyBones.RightLittleIntermediate)
                         },
-                        LeftLittleDistal = new vrm.core.HumanBone
+                        LeftLittleDistal = new runtime.vrm.core.HumanBone
                         {
                             Node = FindHumanBodyNodeIndex(hipNodeId, HumanBodyBones.LeftLittleDistal)
                         },
-                        RightLittleDistal = new vrm.core.HumanBone
+                        RightLittleDistal = new runtime.vrm.core.HumanBone
                         {
                             Node = FindHumanBodyNodeIndex(hipNodeId, HumanBodyBones.RightLittleDistal)
                         },
                     }
                 })));
             Assert.That(JsonConvert.SerializeObject(core.Meta), Is.EqualTo(JsonConvert.SerializeObject(
-                new vrm.core.Meta
+                new runtime.vrm.core.Meta
                 {
                     Name = "Humanoid",
                     Version = "1.0",
@@ -1098,224 +1100,224 @@ namespace com.github.hkrn
                     ThumbnailImage = thumbnailNodeId,
                     CopyrightInformation = "(c) ndmf-vrm-exporter",
                     ContactInformation = "https://github.com/hkrn/ndmf-vrm-exporter",
-                    LicenseUrl = vrm.core.Meta.DefaultLicenseUrl,
+                    LicenseUrl = runtime.vrm.core.Meta.DefaultLicenseUrl,
                     ThirdPartyLicenses = "MPL",
                     OtherLicenseUrl = "https://www.mozilla.org/en-US/MPL/2.0/",
-                    AvatarPermission = vrm.core.AvatarPermission.OnlyAuthor,
+                    AvatarPermission = runtime.vrm.core.AvatarPermission.OnlyAuthor,
                     AllowAntisocialOrHateUsage = false,
                     AllowExcessivelySexualUsage = false,
                     AllowExcessivelyViolentUsage = false,
                     AllowPoliticalOrReligiousUsage = false,
                     AllowRedistribution = false,
-                    CommercialUsage = vrm.core.CommercialUsage.PersonalNonProfit,
-                    CreditNotation = vrm.core.CreditNotation.Required,
-                    Modification = vrm.core.Modification.Prohibited,
+                    CommercialUsage = runtime.vrm.core.CommercialUsage.PersonalNonProfit,
+                    CreditNotation = runtime.vrm.core.CreditNotation.Required,
+                    Modification = runtime.vrm.core.Modification.Prohibited,
                 })));
             Assert.That(JsonConvert.SerializeObject(core.Expressions), Is.EqualTo(JsonConvert.SerializeObject(
-                new vrm.core.Expressions
+                new runtime.vrm.core.Expressions
                 {
-                    Preset = new vrm.core.Preset
+                    Preset = new runtime.vrm.core.Preset
                     {
-                        Aa = new vrm.core.ExpressionItem
+                        Aa = new runtime.vrm.core.ExpressionItem
                         {
-                            MorphTargetBinds = new List<vrm.core.MorphTargetBind>
+                            MorphTargetBinds = new List<runtime.vrm.core.MorphTargetBind>
                             {
                                 new()
                                 {
                                     Node = visemeNodeId,
-                                    Index = new gltf.ObjectID((uint)Array.IndexOf(presetBlendShapeNames,
-                                        nameof(vrm.core.Preset.Aa))),
+                                    Index = new runtime.gltf.ObjectID((uint)Array.IndexOf(presetBlendShapeNames,
+                                        nameof(runtime.vrm.core.Preset.Aa))),
                                     Weight = 1,
                                 }
                             },
                         },
-                        Ih = new vrm.core.ExpressionItem
+                        Ih = new runtime.vrm.core.ExpressionItem
                         {
-                            MorphTargetBinds = new List<vrm.core.MorphTargetBind>
+                            MorphTargetBinds = new List<runtime.vrm.core.MorphTargetBind>
                             {
                                 new()
                                 {
                                     Node = visemeNodeId,
-                                    Index = new gltf.ObjectID((uint)Array.IndexOf(presetBlendShapeNames,
-                                        nameof(vrm.core.Preset.Ih))),
+                                    Index = new runtime.gltf.ObjectID((uint)Array.IndexOf(presetBlendShapeNames,
+                                        nameof(runtime.vrm.core.Preset.Ih))),
                                     Weight = 1,
                                 }
                             },
                         },
-                        Ou = new vrm.core.ExpressionItem
+                        Ou = new runtime.vrm.core.ExpressionItem
                         {
-                            MorphTargetBinds = new List<vrm.core.MorphTargetBind>
+                            MorphTargetBinds = new List<runtime.vrm.core.MorphTargetBind>
                             {
                                 new()
                                 {
                                     Node = visemeNodeId,
-                                    Index = new gltf.ObjectID((uint)Array.IndexOf(presetBlendShapeNames,
-                                        nameof(vrm.core.Preset.Ou))),
+                                    Index = new runtime.gltf.ObjectID((uint)Array.IndexOf(presetBlendShapeNames,
+                                        nameof(runtime.vrm.core.Preset.Ou))),
                                     Weight = 1,
                                 }
                             },
                         },
-                        Ee = new vrm.core.ExpressionItem
+                        Ee = new runtime.vrm.core.ExpressionItem
                         {
-                            MorphTargetBinds = new List<vrm.core.MorphTargetBind>
+                            MorphTargetBinds = new List<runtime.vrm.core.MorphTargetBind>
                             {
                                 new()
                                 {
                                     Node = visemeNodeId,
-                                    Index = new gltf.ObjectID((uint)Array.IndexOf(presetBlendShapeNames,
-                                        nameof(vrm.core.Preset.Ee))),
+                                    Index = new runtime.gltf.ObjectID((uint)Array.IndexOf(presetBlendShapeNames,
+                                        nameof(runtime.vrm.core.Preset.Ee))),
                                     Weight = 1,
                                 }
                             },
                         },
-                        Oh = new vrm.core.ExpressionItem
+                        Oh = new runtime.vrm.core.ExpressionItem
                         {
-                            MorphTargetBinds = new List<vrm.core.MorphTargetBind>
+                            MorphTargetBinds = new List<runtime.vrm.core.MorphTargetBind>
                             {
                                 new()
                                 {
                                     Node = visemeNodeId,
-                                    Index = new gltf.ObjectID((uint)Array.IndexOf(presetBlendShapeNames,
-                                        nameof(vrm.core.Preset.Oh))),
+                                    Index = new runtime.gltf.ObjectID((uint)Array.IndexOf(presetBlendShapeNames,
+                                        nameof(runtime.vrm.core.Preset.Oh))),
                                     Weight = 1,
                                 }
                             },
                         },
-                        Angry = new vrm.core.ExpressionItem
+                        Angry = new runtime.vrm.core.ExpressionItem
                         {
-                            OverrideBlink = vrm.core.ExpressionOverrideType.None,
-                            OverrideLookAt = vrm.core.ExpressionOverrideType.None,
-                            OverrideMouth = vrm.core.ExpressionOverrideType.None,
-                            MorphTargetBinds = new List<vrm.core.MorphTargetBind>
+                            OverrideBlink = runtime.vrm.core.ExpressionOverrideType.None,
+                            OverrideLookAt = runtime.vrm.core.ExpressionOverrideType.None,
+                            OverrideMouth = runtime.vrm.core.ExpressionOverrideType.None,
+                            MorphTargetBinds = new List<runtime.vrm.core.MorphTargetBind>
                             {
                                 new()
                                 {
                                     Node = visemeNodeId,
-                                    Index = new gltf.ObjectID((uint)Array.IndexOf(presetBlendShapeNames,
-                                        nameof(vrm.core.Preset.Angry))),
+                                    Index = new runtime.gltf.ObjectID((uint)Array.IndexOf(presetBlendShapeNames,
+                                        nameof(runtime.vrm.core.Preset.Angry))),
                                     Weight = 1,
                                 }
                             },
                         },
-                        Happy = new vrm.core.ExpressionItem
+                        Happy = new runtime.vrm.core.ExpressionItem
                         {
-                            OverrideBlink = vrm.core.ExpressionOverrideType.Block,
-                            OverrideLookAt = vrm.core.ExpressionOverrideType.Block,
-                            OverrideMouth = vrm.core.ExpressionOverrideType.Block,
-                            MorphTargetBinds = new List<vrm.core.MorphTargetBind>
+                            OverrideBlink = runtime.vrm.core.ExpressionOverrideType.Block,
+                            OverrideLookAt = runtime.vrm.core.ExpressionOverrideType.Block,
+                            OverrideMouth = runtime.vrm.core.ExpressionOverrideType.Block,
+                            MorphTargetBinds = new List<runtime.vrm.core.MorphTargetBind>
                             {
                                 new()
                                 {
                                     Node = visemeNodeId,
-                                    Index = new gltf.ObjectID((uint)Array.IndexOf(presetBlendShapeNames,
-                                        nameof(vrm.core.Preset.Happy))),
+                                    Index = new runtime.gltf.ObjectID((uint)Array.IndexOf(presetBlendShapeNames,
+                                        nameof(runtime.vrm.core.Preset.Happy))),
                                     Weight = 1,
                                 }
                             },
                         },
-                        Relaxed = new vrm.core.ExpressionItem
+                        Relaxed = new runtime.vrm.core.ExpressionItem
                         {
-                            OverrideBlink = vrm.core.ExpressionOverrideType.Blend,
-                            OverrideLookAt = vrm.core.ExpressionOverrideType.Blend,
-                            OverrideMouth = vrm.core.ExpressionOverrideType.Blend,
-                            MorphTargetBinds = new List<vrm.core.MorphTargetBind>
+                            OverrideBlink = runtime.vrm.core.ExpressionOverrideType.Blend,
+                            OverrideLookAt = runtime.vrm.core.ExpressionOverrideType.Blend,
+                            OverrideMouth = runtime.vrm.core.ExpressionOverrideType.Blend,
+                            MorphTargetBinds = new List<runtime.vrm.core.MorphTargetBind>
                             {
                                 new()
                                 {
                                     Node = visemeNodeId,
-                                    Index = new gltf.ObjectID((uint)Array.IndexOf(presetBlendShapeNames,
-                                        nameof(vrm.core.Preset.Relaxed))),
+                                    Index = new runtime.gltf.ObjectID((uint)Array.IndexOf(presetBlendShapeNames,
+                                        nameof(runtime.vrm.core.Preset.Relaxed))),
                                     Weight = 1,
                                 }
                             },
                         },
-                        Sad = new vrm.core.ExpressionItem
+                        Sad = new runtime.vrm.core.ExpressionItem
                         {
-                            OverrideBlink = vrm.core.ExpressionOverrideType.None,
-                            OverrideLookAt = vrm.core.ExpressionOverrideType.None,
-                            OverrideMouth = vrm.core.ExpressionOverrideType.None,
-                            MorphTargetBinds = new List<vrm.core.MorphTargetBind>
+                            OverrideBlink = runtime.vrm.core.ExpressionOverrideType.None,
+                            OverrideLookAt = runtime.vrm.core.ExpressionOverrideType.None,
+                            OverrideMouth = runtime.vrm.core.ExpressionOverrideType.None,
+                            MorphTargetBinds = new List<runtime.vrm.core.MorphTargetBind>
                             {
                                 new()
                                 {
                                     Node = visemeNodeId,
-                                    Index = new gltf.ObjectID((uint)Array.IndexOf(presetBlendShapeNames,
-                                        nameof(vrm.core.Preset.Sad))),
+                                    Index = new runtime.gltf.ObjectID((uint)Array.IndexOf(presetBlendShapeNames,
+                                        nameof(runtime.vrm.core.Preset.Sad))),
                                     Weight = 0.5f,
                                 }
                             },
                         },
-                        Surprised = new vrm.core.ExpressionItem
+                        Surprised = new runtime.vrm.core.ExpressionItem
                         {
-                            OverrideBlink = vrm.core.ExpressionOverrideType.None,
-                            OverrideLookAt = vrm.core.ExpressionOverrideType.None,
-                            OverrideMouth = vrm.core.ExpressionOverrideType.None,
-                            MorphTargetBinds = new List<vrm.core.MorphTargetBind>
+                            OverrideBlink = runtime.vrm.core.ExpressionOverrideType.None,
+                            OverrideLookAt = runtime.vrm.core.ExpressionOverrideType.None,
+                            OverrideMouth = runtime.vrm.core.ExpressionOverrideType.None,
+                            MorphTargetBinds = new List<runtime.vrm.core.MorphTargetBind>
                             {
                                 new()
                                 {
                                     Node = visemeNodeId,
-                                    Index = new gltf.ObjectID((uint)Array.IndexOf(presetBlendShapeNames,
-                                        nameof(vrm.core.Preset.Surprised))),
+                                    Index = new runtime.gltf.ObjectID((uint)Array.IndexOf(presetBlendShapeNames,
+                                        nameof(runtime.vrm.core.Preset.Surprised))),
                                     Weight = 1,
                                 }
                             },
                         },
-                        Blink = new vrm.core.ExpressionItem
+                        Blink = new runtime.vrm.core.ExpressionItem
                         {
-                            MorphTargetBinds = new List<vrm.core.MorphTargetBind>
+                            MorphTargetBinds = new List<runtime.vrm.core.MorphTargetBind>
                             {
                                 new()
                                 {
                                     Node = visemeNodeId,
-                                    Index = new gltf.ObjectID((uint)Array.IndexOf(presetBlendShapeNames,
-                                        nameof(vrm.core.Preset.Blink))),
+                                    Index = new runtime.gltf.ObjectID((uint)Array.IndexOf(presetBlendShapeNames,
+                                        nameof(runtime.vrm.core.Preset.Blink))),
                                     Weight = 1,
                                 }
                             },
                         },
-                        LookUp = new vrm.core.ExpressionItem
+                        LookUp = new runtime.vrm.core.ExpressionItem
                         {
-                            MorphTargetBinds = new List<vrm.core.MorphTargetBind>
+                            MorphTargetBinds = new List<runtime.vrm.core.MorphTargetBind>
                             {
                                 new()
                                 {
                                     Node = visemeNodeId,
-                                    Index = new gltf.ObjectID((uint)Array.IndexOf(presetBlendShapeNames,
-                                        nameof(vrm.core.Preset.LookUp))),
+                                    Index = new runtime.gltf.ObjectID((uint)Array.IndexOf(presetBlendShapeNames,
+                                        nameof(runtime.vrm.core.Preset.LookUp))),
                                     Weight = 1,
                                 }
                             },
                         },
-                        LookDown = new vrm.core.ExpressionItem
+                        LookDown = new runtime.vrm.core.ExpressionItem
                         {
-                            MorphTargetBinds = new List<vrm.core.MorphTargetBind>
+                            MorphTargetBinds = new List<runtime.vrm.core.MorphTargetBind>
                             {
                                 new()
                                 {
                                     Node = visemeNodeId,
-                                    Index = new gltf.ObjectID((uint)Array.IndexOf(presetBlendShapeNames,
-                                        nameof(vrm.core.Preset.LookDown))),
+                                    Index = new runtime.gltf.ObjectID((uint)Array.IndexOf(presetBlendShapeNames,
+                                        nameof(runtime.vrm.core.Preset.LookDown))),
                                     Weight = 1,
                                 }
                             },
                         }
                     },
-                    Custom = new Dictionary<gltf.UnicodeString, vrm.core.ExpressionItem>()
+                    Custom = new Dictionary<runtime.gltf.UnicodeString, runtime.vrm.core.ExpressionItem>()
                     {
                         {
-                            new gltf.UnicodeString("Custom"),
-                            new vrm.core.ExpressionItem
+                            new runtime.gltf.UnicodeString("Custom"),
+                            new runtime.vrm.core.ExpressionItem
                             {
-                                OverrideBlink = vrm.core.ExpressionOverrideType.None,
-                                OverrideLookAt = vrm.core.ExpressionOverrideType.None,
-                                OverrideMouth = vrm.core.ExpressionOverrideType.None,
-                                MorphTargetBinds = new List<vrm.core.MorphTargetBind>
+                                OverrideBlink = runtime.vrm.core.ExpressionOverrideType.None,
+                                OverrideLookAt = runtime.vrm.core.ExpressionOverrideType.None,
+                                OverrideMouth = runtime.vrm.core.ExpressionOverrideType.None,
+                                MorphTargetBinds = new List<runtime.vrm.core.MorphTargetBind>
                                 {
                                     new()
                                     {
                                         Node = visemeNodeId,
-                                        Index = new gltf.ObjectID((uint)Array.IndexOf(presetBlendShapeNames, "Custom")),
+                                        Index = new runtime.gltf.ObjectID((uint)Array.IndexOf(presetBlendShapeNames, "Custom")),
                                         Weight = 1,
                                     }
                                 },
@@ -1324,7 +1326,7 @@ namespace com.github.hkrn
                     }
                 })));
             Assert.That(core.LookAt, Is.Not.Null);
-            Assert.That(core.LookAt.Type, Is.EqualTo(vrm.core.LookAtType.Bone));
+            Assert.That(core.LookAt.Type, Is.EqualTo(runtime.vrm.core.LookAtType.Bone));
             Assert.That(core.LookAt.OffsetFromHeadBone, Is.EqualTo(new System.Numerics.Vector3(
                 vrchatComponent.ViewPosition.x,
                 vrchatComponent.ViewPosition.y, vrchatComponent.ViewPosition.z)));
@@ -1352,7 +1354,7 @@ namespace com.github.hkrn
         {
             var root = CreateRootGameObject();
             var assetSaver = new NullAssetSaver();
-            var nodes = new Dictionary<Transform, gltf.ObjectID>();
+            var nodes = new Dictionary<Transform, runtime.gltf.ObjectID>();
             var sourceNode = new GameObject
             {
                 transform =
@@ -1367,10 +1369,10 @@ namespace com.github.hkrn
                     parent = root.transform
                 }
             };
-            var nodeId = new gltf.ObjectID(42);
+            var nodeId = new runtime.gltf.ObjectID(42);
             nodes.Add(sourceNode.transform, nodeId);
-            nodes.Add(sourceNodeIgnored.transform, new gltf.ObjectID(43));
-            var allMorphTargets = new Dictionary<string, (gltf.ObjectID, int)>();
+            nodes.Add(sourceNodeIgnored.transform, new runtime.gltf.ObjectID(43));
+            var allMorphTargets = new Dictionary<string, (runtime.gltf.ObjectID, int)>();
             var extensionUsed = new HashSet<string>();
             var logger = new UnityConsoleLogger();
             var exporter = new VrmRootExporter(root, assetSaver, logger, nodes, allMorphTargets, extensionUsed);
@@ -1387,14 +1389,14 @@ namespace com.github.hkrn
             constraint.AimAxis = new Vector3(x, y, z);
             constraint.Sources.Add(new VRCConstraintSource(sourceNode.transform, 0.5f));
             constraint.Sources.Add(new VRCConstraintSource(sourceNodeIgnored.transform, 1.0f));
-            var nodeConstraint = exporter.ExportNodeConstraint(node.transform, gltf.ObjectID.Null);
+            var nodeConstraint = exporter.ExportNodeConstraint(node.transform, runtime.gltf.ObjectID.Null);
             Assert.That(JsonConvert.SerializeObject(nodeConstraint), Is.EqualTo(JsonConvert.SerializeObject(
-                new vrm.constraint.NodeConstraint
+                new runtime.vrm.constraint.NodeConstraint
                 {
                     SpecVersion = "1.0",
-                    Constraint = new vrm.constraint.Constraint
+                    Constraint = new runtime.vrm.constraint.Constraint
                     {
-                        Aim = new vrm.constraint.AimConstraint
+                        Aim = new runtime.vrm.constraint.AimConstraint
                         {
                             Source = nodeId,
                             AimAxis = expectedAimAxis,
@@ -1409,7 +1411,7 @@ namespace com.github.hkrn
         {
             var root = CreateRootGameObject();
             var assetSaver = new NullAssetSaver();
-            var nodes = new Dictionary<Transform, gltf.ObjectID>();
+            var nodes = new Dictionary<Transform, runtime.gltf.ObjectID>();
             var sourceNode = new GameObject
             {
                 transform =
@@ -1424,10 +1426,10 @@ namespace com.github.hkrn
                     parent = root.transform
                 }
             };
-            var nodeId = new gltf.ObjectID(42);
+            var nodeId = new runtime.gltf.ObjectID(42);
             nodes.Add(sourceNode.transform, nodeId);
-            nodes.Add(sourceNodeIgnored.transform, new gltf.ObjectID(43));
-            var allMorphTargets = new Dictionary<string, (gltf.ObjectID, int)>();
+            nodes.Add(sourceNodeIgnored.transform, new runtime.gltf.ObjectID(43));
+            var allMorphTargets = new Dictionary<string, (runtime.gltf.ObjectID, int)>();
             var extensionUsed = new HashSet<string>();
             var logger = new UnityConsoleLogger();
             var exporter = new VrmRootExporter(root, assetSaver, logger, nodes, allMorphTargets, extensionUsed);
@@ -1446,14 +1448,14 @@ namespace com.github.hkrn
             constraint.GlobalWeight = 0.5f;
             constraint.Sources.Add(new VRCConstraintSource(sourceNode.transform, 0.5f));
             constraint.Sources.Add(new VRCConstraintSource(sourceNodeIgnored.transform, 1.0f));
-            var nodeConstraint = exporter.ExportNodeConstraint(node.transform, gltf.ObjectID.Null);
+            var nodeConstraint = exporter.ExportNodeConstraint(node.transform, runtime.gltf.ObjectID.Null);
             Assert.That(JsonConvert.SerializeObject(nodeConstraint), Is.EqualTo(JsonConvert.SerializeObject(
-                new vrm.constraint.NodeConstraint
+                new runtime.vrm.constraint.NodeConstraint
                 {
                     SpecVersion = "1.0",
-                    Constraint = new vrm.constraint.Constraint
+                    Constraint = new runtime.vrm.constraint.Constraint
                     {
-                        Rotation = new vrm.constraint.RotationConstraint
+                        Rotation = new runtime.vrm.constraint.RotationConstraint
                         {
                             Source = nodeId,
                             Weight = 0.25f,
@@ -1469,7 +1471,7 @@ namespace com.github.hkrn
         {
             var root = CreateRootGameObject();
             var assetSaver = new NullAssetSaver();
-            var nodes = new Dictionary<Transform, gltf.ObjectID>();
+            var nodes = new Dictionary<Transform, runtime.gltf.ObjectID>();
             var sourceNode = new GameObject
             {
                 transform =
@@ -1484,10 +1486,10 @@ namespace com.github.hkrn
                     parent = root.transform
                 }
             };
-            var nodeId = new gltf.ObjectID(42);
+            var nodeId = new runtime.gltf.ObjectID(42);
             nodes.Add(sourceNode.transform, nodeId);
-            nodes.Add(sourceNodeIgnored.transform, new gltf.ObjectID(43));
-            var allMorphTargets = new Dictionary<string, (gltf.ObjectID, int)>();
+            nodes.Add(sourceNodeIgnored.transform, new runtime.gltf.ObjectID(43));
+            var allMorphTargets = new Dictionary<string, (runtime.gltf.ObjectID, int)>();
             var extensionUsed = new HashSet<string>();
             var logger = new UnityConsoleLogger();
             var exporter = new VrmRootExporter(root, assetSaver, logger, nodes, allMorphTargets, extensionUsed);
@@ -1506,14 +1508,14 @@ namespace com.github.hkrn
             constraint.AffectsRotationZ = affectZ;
             constraint.Sources.Add(new VRCConstraintSource(sourceNode.transform, 0.5f));
             constraint.Sources.Add(new VRCConstraintSource(sourceNodeIgnored.transform, 1.0f));
-            var nodeConstraint = exporter.ExportNodeConstraint(node.transform, gltf.ObjectID.Null);
+            var nodeConstraint = exporter.ExportNodeConstraint(node.transform, runtime.gltf.ObjectID.Null);
             Assert.That(JsonConvert.SerializeObject(nodeConstraint), Is.EqualTo(JsonConvert.SerializeObject(
-                new vrm.constraint.NodeConstraint
+                new runtime.vrm.constraint.NodeConstraint
                 {
                     SpecVersion = "1.0",
-                    Constraint = new vrm.constraint.Constraint
+                    Constraint = new runtime.vrm.constraint.Constraint
                     {
-                        Roll = new vrm.constraint.RollConstraint
+                        Roll = new runtime.vrm.constraint.RollConstraint
                         {
                             RollAxis = rollAxis,
                             Source = nodeId,
@@ -1528,9 +1530,9 @@ namespace com.github.hkrn
         {
             var root = CreateRootGameObject();
             var assetSaver = new NullAssetSaver();
-            var nodes = new Dictionary<Transform, gltf.ObjectID>();
-            var nodeId = new gltf.ObjectID(42);
-            var allMorphTargets = new Dictionary<string, (gltf.ObjectID, int)>();
+            var nodes = new Dictionary<Transform, runtime.gltf.ObjectID>();
+            var nodeId = new runtime.gltf.ObjectID(42);
+            var allMorphTargets = new Dictionary<string, (runtime.gltf.ObjectID, int)>();
             var extensionUsed = new HashSet<string>();
             var logger = new UnityConsoleLogger();
             var exporter = new VrmRootExporter(root, assetSaver, logger, nodes, allMorphTargets, extensionUsed);
@@ -1545,12 +1547,12 @@ namespace com.github.hkrn
             constraint.ActivateConstraint();
             var nodeConstraint = exporter.ExportNodeConstraint(node.transform, nodeId);
             Assert.That(JsonConvert.SerializeObject(nodeConstraint), Is.EqualTo(JsonConvert.SerializeObject(
-                new vrm.constraint.NodeConstraint
+                new runtime.vrm.constraint.NodeConstraint
                 {
                     SpecVersion = "1.0",
-                    Constraint = new vrm.constraint.Constraint
+                    Constraint = new runtime.vrm.constraint.Constraint
                     {
-                        Rotation = new vrm.constraint.RotationConstraint
+                        Rotation = new runtime.vrm.constraint.RotationConstraint
                         {
                             Source = nodeId,
                         }
@@ -1564,7 +1566,7 @@ namespace com.github.hkrn
             var root = CreateRootGameObject();
             var component = root.AddComponent<NdmfVrmExporterComponent>();
             var assetSaver = new NullAssetSaver();
-            var nodes = new Dictionary<Transform, gltf.ObjectID>();
+            var nodes = new Dictionary<Transform, runtime.gltf.ObjectID>();
             {
                 var invisible = new GameObject
                 {
@@ -1575,7 +1577,7 @@ namespace com.github.hkrn
                 };
                 invisible.SetActive(false);
                 invisible.AddComponent<VRCPhysBoneCollider>();
-                nodes.Add(invisible.transform, new gltf.ObjectID(1));
+                nodes.Add(invisible.transform, new runtime.gltf.ObjectID(1));
             }
             {
                 var excluded = new GameObject
@@ -1586,10 +1588,10 @@ namespace com.github.hkrn
                     }
                 };
                 excluded.AddComponent<VRCPhysBoneCollider>();
-                nodes.Add(excluded.transform, new gltf.ObjectID(2));
+                nodes.Add(excluded.transform, new runtime.gltf.ObjectID(2));
                 component.excludedSpringBoneColliderTransforms.Add(excluded.transform);
             }
-            var allMorphTargets = new Dictionary<string, (gltf.ObjectID, int)>();
+            var allMorphTargets = new Dictionary<string, (runtime.gltf.ObjectID, int)>();
             var extensionUsed = new HashSet<string>();
             var logger = new UnityConsoleLogger();
             var exporter = new VrmRootExporter(root, assetSaver, logger, nodes, allMorphTargets, extensionUsed);
@@ -1604,8 +1606,8 @@ namespace com.github.hkrn
             var root = CreateRootGameObject();
             root.AddComponent<NdmfVrmExporterComponent>();
             var assetSaver = new NullAssetSaver();
-            var nodes = new Dictionary<Transform, gltf.ObjectID>();
-            var nodeId = new gltf.ObjectID(42);
+            var nodes = new Dictionary<Transform, runtime.gltf.ObjectID>();
+            var nodeId = new runtime.gltf.ObjectID(42);
             {
                 var capsule = new GameObject
                 {
@@ -1621,21 +1623,21 @@ namespace com.github.hkrn
                 collider.radius = 0.5f;
                 nodes.Add(capsule.transform, nodeId);
             }
-            var allMorphTargets = new Dictionary<string, (gltf.ObjectID, int)>();
+            var allMorphTargets = new Dictionary<string, (runtime.gltf.ObjectID, int)>();
             var extensionUsed = new HashSet<string>();
             var logger = new UnityConsoleLogger();
             var exporter = new VrmRootExporter(root, assetSaver, logger, nodes, allMorphTargets, extensionUsed);
             var sb = exporter.ExportSpringBone();
             Assert.That(sb.Colliders, Is.Not.Null);
             Assert.That(JsonConvert.SerializeObject(sb.Colliders), Is.EqualTo(JsonConvert.SerializeObject(
-                new List<vrm.sb.Collider>
+                new List<runtime.vrm.sb.Collider>
                 {
                     new()
                     {
                         Node = nodeId,
-                        Shape = new vrm.sb.Shape
+                        Shape = new runtime.vrm.sb.Shape
                         {
-                            Capsule = new vrm.sb.Capsule
+                            Capsule = new runtime.vrm.sb.Capsule
                             {
                                 Offset = new System.Numerics.Vector3(0, 1, 0),
                                 Tail = new System.Numerics.Vector3(0, 1, 0),
@@ -1653,8 +1655,8 @@ namespace com.github.hkrn
             var root = CreateRootGameObject();
             root.AddComponent<NdmfVrmExporterComponent>();
             var assetSaver = new NullAssetSaver();
-            var nodes = new Dictionary<Transform, gltf.ObjectID>();
-            var nodeId = new gltf.ObjectID(42);
+            var nodes = new Dictionary<Transform, runtime.gltf.ObjectID>();
+            var nodeId = new runtime.gltf.ObjectID(42);
             {
                 var sphere = new GameObject
                 {
@@ -1668,21 +1670,21 @@ namespace com.github.hkrn
                 collider.radius = 0.5f;
                 nodes.Add(sphere.transform, nodeId);
             }
-            var allMorphTargets = new Dictionary<string, (gltf.ObjectID, int)>();
+            var allMorphTargets = new Dictionary<string, (runtime.gltf.ObjectID, int)>();
             var extensionUsed = new HashSet<string>();
             var logger = new UnityConsoleLogger();
             var exporter = new VrmRootExporter(root, assetSaver, logger, nodes, allMorphTargets, extensionUsed);
             var sb = exporter.ExportSpringBone();
             Assert.That(sb.Colliders, Is.Not.Null);
             Assert.That(JsonConvert.SerializeObject(sb.Colliders), Is.EqualTo(JsonConvert.SerializeObject(
-                new List<vrm.sb.Collider>
+                new List<runtime.vrm.sb.Collider>
                 {
                     new()
                     {
                         Node = nodeId,
-                        Shape = new vrm.sb.Shape
+                        Shape = new runtime.vrm.sb.Shape
                         {
-                            Sphere = new vrm.sb.Sphere
+                            Sphere = new runtime.vrm.sb.Sphere
                             {
                                 Offset = new System.Numerics.Vector3(0),
                                 Radius = 0.5f,
@@ -1699,8 +1701,8 @@ namespace com.github.hkrn
             var root = CreateRootGameObject();
             root.AddComponent<NdmfVrmExporterComponent>();
             var assetSaver = new NullAssetSaver();
-            var nodeId = new gltf.ObjectID(42);
-            var nodes = new Dictionary<Transform, gltf.ObjectID>();
+            var nodeId = new runtime.gltf.ObjectID(42);
+            var nodes = new Dictionary<Transform, runtime.gltf.ObjectID>();
             {
                 var capsule = new GameObject
                 {
@@ -1717,21 +1719,21 @@ namespace com.github.hkrn
                 collider.insideBounds = true;
                 nodes.Add(capsule.transform, nodeId);
             }
-            var allMorphTargets = new Dictionary<string, (gltf.ObjectID, int)>();
+            var allMorphTargets = new Dictionary<string, (runtime.gltf.ObjectID, int)>();
             var extensionUsed = new HashSet<string>();
             var logger = new UnityConsoleLogger();
             var exporter = new VrmRootExporter(root, assetSaver, logger, nodes, allMorphTargets, extensionUsed);
             var sb = exporter.ExportSpringBone();
             Assert.That(sb.Colliders, Is.Not.Null);
             Assert.That(JsonConvert.SerializeObject(sb.Colliders), Is.EqualTo(JsonConvert.SerializeObject(
-                new List<vrm.sb.Collider>
+                new List<runtime.vrm.sb.Collider>
                 {
                     new()
                     {
                         Node = nodeId,
-                        Shape = new vrm.sb.Shape
+                        Shape = new runtime.vrm.sb.Shape
                         {
-                            Capsule = new vrm.sb.Capsule
+                            Capsule = new runtime.vrm.sb.Capsule
                             {
                                 Offset = new System.Numerics.Vector3(-10000),
                                 Tail = new System.Numerics.Vector3(-10000),
@@ -1741,11 +1743,11 @@ namespace com.github.hkrn
                         Extensions = new Dictionary<string, JToken>
                         {
                             {
-                                "VRMC_springBone_extended_collider", vrm.Document.SaveAsNode(new vrm.sb.ExtendedCollider
+                                "VRMC_springBone_extended_collider", runtime.vrm.Document.SaveAsNode(new runtime.vrm.sb.ExtendedCollider
                                 {
-                                    Shape = new vrm.sb.ExtendedShape
+                                    Shape = new runtime.vrm.sb.ExtendedShape
                                     {
-                                        Capsule = new vrm.sb.ShapeCapsule
+                                        Capsule = new runtime.vrm.sb.ShapeCapsule
                                         {
                                             Offset = new System.Numerics.Vector3(0, 1, 0),
                                             Tail = new System.Numerics.Vector3(0, 1, 0),
@@ -1767,8 +1769,8 @@ namespace com.github.hkrn
             var root = CreateRootGameObject();
             root.AddComponent<NdmfVrmExporterComponent>();
             var assetSaver = new NullAssetSaver();
-            var nodes = new Dictionary<Transform, gltf.ObjectID>();
-            var nodeId = new gltf.ObjectID(42);
+            var nodes = new Dictionary<Transform, runtime.gltf.ObjectID>();
+            var nodeId = new runtime.gltf.ObjectID(42);
             {
                 var capsule = new GameObject
                 {
@@ -1783,21 +1785,21 @@ namespace com.github.hkrn
                 collider.insideBounds = true;
                 nodes.Add(capsule.transform, nodeId);
             }
-            var allMorphTargets = new Dictionary<string, (gltf.ObjectID, int)>();
+            var allMorphTargets = new Dictionary<string, (runtime.gltf.ObjectID, int)>();
             var extensionUsed = new HashSet<string>();
             var logger = new UnityConsoleLogger();
             var exporter = new VrmRootExporter(root, assetSaver, logger, nodes, allMorphTargets, extensionUsed);
             var sb = exporter.ExportSpringBone();
             Assert.That(sb.Colliders, Is.Not.Null);
             Assert.That(JsonConvert.SerializeObject(sb.Colliders), Is.EqualTo(JsonConvert.SerializeObject(
-                new List<vrm.sb.Collider>
+                new List<runtime.vrm.sb.Collider>
                 {
                     new()
                     {
                         Node = nodeId,
-                        Shape = new vrm.sb.Shape()
+                        Shape = new runtime.vrm.sb.Shape()
                         {
-                            Sphere = new vrm.sb.Sphere
+                            Sphere = new runtime.vrm.sb.Sphere
                             {
                                 Offset = new System.Numerics.Vector3(-10000),
                             }
@@ -1805,11 +1807,11 @@ namespace com.github.hkrn
                         Extensions = new Dictionary<string, JToken>
                         {
                             {
-                                "VRMC_springBone_extended_collider", vrm.Document.SaveAsNode(new vrm.sb.ExtendedCollider
+                                "VRMC_springBone_extended_collider", runtime.vrm.Document.SaveAsNode(new runtime.vrm.sb.ExtendedCollider
                                 {
-                                    Shape = new vrm.sb.ExtendedShape
+                                    Shape = new runtime.vrm.sb.ExtendedShape
                                     {
-                                        Sphere = new vrm.sb.ShapeSphere
+                                        Sphere = new runtime.vrm.sb.ShapeSphere
                                         {
                                             Offset = new System.Numerics.Vector3(0, 0, 0),
                                             Radius = 0.5f,
@@ -1830,8 +1832,8 @@ namespace com.github.hkrn
             var root = CreateRootGameObject();
             root.AddComponent<NdmfVrmExporterComponent>();
             var assetSaver = new NullAssetSaver();
-            var nodes = new Dictionary<Transform, gltf.ObjectID>();
-            var nodeId = new gltf.ObjectID(42);
+            var nodes = new Dictionary<Transform, runtime.gltf.ObjectID>();
+            var nodeId = new runtime.gltf.ObjectID(42);
             {
                 var capsule = new GameObject
                 {
@@ -1844,21 +1846,21 @@ namespace com.github.hkrn
                 collider.shapeType = VRCPhysBoneColliderBase.ShapeType.Plane;
                 nodes.Add(capsule.transform, nodeId);
             }
-            var allMorphTargets = new Dictionary<string, (gltf.ObjectID, int)>();
+            var allMorphTargets = new Dictionary<string, (runtime.gltf.ObjectID, int)>();
             var extensionUsed = new HashSet<string>();
             var logger = new UnityConsoleLogger();
             var exporter = new VrmRootExporter(root, assetSaver, logger, nodes, allMorphTargets, extensionUsed);
             var sb = exporter.ExportSpringBone();
             Assert.That(sb.Colliders, Is.Not.Null);
             Assert.That(JsonConvert.SerializeObject(sb.Colliders), Is.EqualTo(JsonConvert.SerializeObject(
-                new List<vrm.sb.Collider>
+                new List<runtime.vrm.sb.Collider>
                 {
                     new()
                     {
                         Node = nodeId,
-                        Shape = new vrm.sb.Shape()
+                        Shape = new runtime.vrm.sb.Shape()
                         {
-                            Sphere = new vrm.sb.Sphere
+                            Sphere = new runtime.vrm.sb.Sphere
                             {
                                 Offset = new System.Numerics.Vector3(0, -10000, 0),
                                 Radius = 10000,
@@ -1867,11 +1869,11 @@ namespace com.github.hkrn
                         Extensions = new Dictionary<string, JToken>
                         {
                             {
-                                "VRMC_springBone_extended_collider", vrm.Document.SaveAsNode(new vrm.sb.ExtendedCollider
+                                "VRMC_springBone_extended_collider", runtime.vrm.Document.SaveAsNode(new runtime.vrm.sb.ExtendedCollider
                                 {
-                                    Shape = new vrm.sb.ExtendedShape
+                                    Shape = new runtime.vrm.sb.ExtendedShape
                                     {
-                                        Plane = new vrm.sb.ShapePlane
+                                        Plane = new runtime.vrm.sb.ShapePlane
                                         {
                                             Normal = new System.Numerics.Vector3(0, 1, 0),
                                         }
@@ -1891,8 +1893,8 @@ namespace com.github.hkrn
             var root = CreateRootGameObject();
             root.AddComponent<NdmfVrmExporterComponent>();
             var assetSaver = new NullAssetSaver();
-            var nodes = new Dictionary<Transform, gltf.ObjectID>();
-            var nodeId = new gltf.ObjectID(42);
+            var nodes = new Dictionary<Transform, runtime.gltf.ObjectID>();
+            var nodeId = new runtime.gltf.ObjectID(42);
             {
                 var rootNode = new GameObject
                 {
@@ -1911,19 +1913,19 @@ namespace com.github.hkrn
                 physBone.spring = 0.21f;
                 nodes.Add(rootNode.transform, nodeId);
             }
-            var allMorphTargets = new Dictionary<string, (gltf.ObjectID, int)>();
+            var allMorphTargets = new Dictionary<string, (runtime.gltf.ObjectID, int)>();
             var extensionUsed = new HashSet<string>();
             var logger = new UnityConsoleLogger();
             var exporter = new VrmRootExporter(root, assetSaver, logger, nodes, allMorphTargets, extensionUsed);
             var sb = exporter.ExportSpringBone();
             Assert.That(sb.Springs, Is.Not.Null);
             Assert.That(JsonConvert.SerializeObject(sb.Springs), Is.EqualTo(JsonConvert.SerializeObject(
-                new List<vrm.sb.Spring>
+                new List<runtime.vrm.sb.Spring>
                 {
                     new()
                     {
-                        Name = new gltf.UnicodeString($"Node{nodeId.ID}"),
-                        Joints = new List<vrm.sb.Joint>
+                        Name = new runtime.gltf.UnicodeString($"Node{nodeId.ID}"),
+                        Joints = new List<runtime.vrm.sb.Joint>
                         {
                             new()
                             {
@@ -1946,8 +1948,8 @@ namespace com.github.hkrn
             var root = CreateRootGameObject();
             root.AddComponent<NdmfVrmExporterComponent>();
             var assetSaver = new NullAssetSaver();
-            var nodes = new Dictionary<Transform, gltf.ObjectID>();
-            var nodeId = new gltf.ObjectID(42);
+            var nodes = new Dictionary<Transform, runtime.gltf.ObjectID>();
+            var nodeId = new runtime.gltf.ObjectID(42);
             {
                 var rootNode = new GameObject
                 {
@@ -1979,23 +1981,23 @@ namespace com.github.hkrn
                             parent = parentNode.transform
                         }
                     };
-                    nodes.Add(childNode.transform, new gltf.ObjectID(nodeId.ID + depth));
+                    nodes.Add(childNode.transform, new runtime.gltf.ObjectID(nodeId.ID + depth));
                     parentNode = childNode;
                 }
             }
-            var allMorphTargets = new Dictionary<string, (gltf.ObjectID, int)>();
+            var allMorphTargets = new Dictionary<string, (runtime.gltf.ObjectID, int)>();
             var extensionUsed = new HashSet<string>();
             var logger = new UnityConsoleLogger();
             var exporter = new VrmRootExporter(root, assetSaver, logger, nodes, allMorphTargets, extensionUsed);
             var sb = exporter.ExportSpringBone();
             Assert.That(sb.Springs, Is.Not.Null);
             Assert.That(JsonConvert.SerializeObject(sb.Springs), Is.EqualTo(JsonConvert.SerializeObject(
-                new List<vrm.sb.Spring>
+                new List<runtime.vrm.sb.Spring>
                 {
                     new()
                     {
-                        Name = new gltf.UnicodeString($"Node{nodeId.ID}"),
-                        Joints = new List<vrm.sb.Joint>
+                        Name = new runtime.gltf.UnicodeString($"Node{nodeId.ID}"),
+                        Joints = new List<runtime.vrm.sb.Joint>
                         {
                             new()
                             {
@@ -2008,7 +2010,7 @@ namespace com.github.hkrn
                             },
                             new()
                             {
-                                Node = new gltf.ObjectID(nodeId.ID + 1),
+                                Node = new runtime.gltf.ObjectID(nodeId.ID + 1),
                                 HitRadius = 0.25f,
                                 Stiffness = 0.25f,
                                 DragForce = 0.25f,
@@ -2017,7 +2019,7 @@ namespace com.github.hkrn
                             },
                             new()
                             {
-                                Node = new gltf.ObjectID(nodeId.ID + 2),
+                                Node = new runtime.gltf.ObjectID(nodeId.ID + 2),
                                 HitRadius = 0.5f,
                                 Stiffness = 0.5f,
                                 DragForce = 0.5f,
@@ -2026,7 +2028,7 @@ namespace com.github.hkrn
                             },
                             new()
                             {
-                                Node = new gltf.ObjectID(nodeId.ID + 3),
+                                Node = new runtime.gltf.ObjectID(nodeId.ID + 3),
                                 HitRadius = 0.75f,
                                 Stiffness = 0.75f,
                                 DragForce = 0.75f,
@@ -2035,7 +2037,7 @@ namespace com.github.hkrn
                             },
                             new()
                             {
-                                Node = new gltf.ObjectID(nodeId.ID + 4),
+                                Node = new runtime.gltf.ObjectID(nodeId.ID + 4),
                                 HitRadius = 1,
                                 Stiffness = 1,
                                 DragForce = 1,
@@ -2054,8 +2056,8 @@ namespace com.github.hkrn
             var root = CreateRootGameObject();
             root.AddComponent<NdmfVrmExporterComponent>();
             var assetSaver = new NullAssetSaver();
-            var nodes = new Dictionary<Transform, gltf.ObjectID>();
-            var nodeId = new gltf.ObjectID(42);
+            var nodes = new Dictionary<Transform, runtime.gltf.ObjectID>();
+            var nodeId = new runtime.gltf.ObjectID(42);
             {
                 var rootNode = new GameObject
                 {
@@ -2089,23 +2091,23 @@ namespace com.github.hkrn
                             parent = parentNode.transform
                         }
                     };
-                    nodes.Add(childNode.transform, new gltf.ObjectID(nodeId.ID + depth));
+                    nodes.Add(childNode.transform, new runtime.gltf.ObjectID(nodeId.ID + depth));
                     parentNode = childNode;
                 }
             }
-            var allMorphTargets = new Dictionary<string, (gltf.ObjectID, int)>();
+            var allMorphTargets = new Dictionary<string, (runtime.gltf.ObjectID, int)>();
             var extensionUsed = new HashSet<string>();
             var logger = new UnityConsoleLogger();
             var exporter = new VrmRootExporter(root, assetSaver, logger, nodes, allMorphTargets, extensionUsed);
             var sb = exporter.ExportSpringBone();
             Assert.That(sb.Springs, Is.Not.Null);
             Assert.That(JsonConvert.SerializeObject(sb.Springs), Is.EqualTo(JsonConvert.SerializeObject(
-                new List<vrm.sb.Spring>
+                new List<runtime.vrm.sb.Spring>
                 {
                     new()
                     {
-                        Name = new gltf.UnicodeString($"Node{nodeId.ID}"),
-                        Joints = new List<vrm.sb.Joint>
+                        Name = new runtime.gltf.UnicodeString($"Node{nodeId.ID}"),
+                        Joints = new List<runtime.vrm.sb.Joint>
                         {
                             new()
                             {
@@ -2118,7 +2120,7 @@ namespace com.github.hkrn
                             },
                             new()
                             {
-                                Node = new gltf.ObjectID(nodeId.ID + 1),
+                                Node = new runtime.gltf.ObjectID(nodeId.ID + 1),
                                 HitRadius = 0.25f,
                                 Stiffness = 0.5f,
                                 DragForce = 0.75f,
@@ -2127,7 +2129,7 @@ namespace com.github.hkrn
                             },
                             new()
                             {
-                                Node = new gltf.ObjectID(nodeId.ID + 2),
+                                Node = new runtime.gltf.ObjectID(nodeId.ID + 2),
                                 HitRadius = 0.5f,
                                 Stiffness = 1,
                                 DragForce = 0.5f,
@@ -2136,7 +2138,7 @@ namespace com.github.hkrn
                             },
                             new()
                             {
-                                Node = new gltf.ObjectID(nodeId.ID + 3),
+                                Node = new runtime.gltf.ObjectID(nodeId.ID + 3),
                                 HitRadius = 0.75f,
                                 Stiffness = 1.5f,
                                 DragForce = 0.25f,
@@ -2145,7 +2147,7 @@ namespace com.github.hkrn
                             },
                             new()
                             {
-                                Node = new gltf.ObjectID(nodeId.ID + 4),
+                                Node = new runtime.gltf.ObjectID(nodeId.ID + 4),
                                 HitRadius = 1,
                                 Stiffness = 2,
                                 DragForce = 0,
@@ -2164,8 +2166,8 @@ namespace com.github.hkrn
             var root = CreateRootGameObject();
             root.AddComponent<NdmfVrmExporterComponent>();
             var assetSaver = new NullAssetSaver();
-            var nodes = new Dictionary<Transform, gltf.ObjectID>();
-            var nodeId = new gltf.ObjectID(42);
+            var nodes = new Dictionary<Transform, runtime.gltf.ObjectID>();
+            var nodeId = new runtime.gltf.ObjectID(42);
             {
                 var rootNode = new GameObject
                 {
@@ -2198,23 +2200,23 @@ namespace com.github.hkrn
                             parent = parentNode.transform
                         }
                     };
-                    nodes.Add(childNode.transform, new gltf.ObjectID(nodeId.ID + depth));
+                    nodes.Add(childNode.transform, new runtime.gltf.ObjectID(nodeId.ID + depth));
                     parentNode = childNode;
                 }
             }
-            var allMorphTargets = new Dictionary<string, (gltf.ObjectID, int)>();
+            var allMorphTargets = new Dictionary<string, (runtime.gltf.ObjectID, int)>();
             var extensionUsed = new HashSet<string>();
             var logger = new UnityConsoleLogger();
             var exporter = new VrmRootExporter(root, assetSaver, logger, nodes, allMorphTargets, extensionUsed);
             var sb = exporter.ExportSpringBone();
             Assert.That(sb.Springs, Is.Not.Null);
             Assert.That(JsonConvert.SerializeObject(sb.Springs), Is.EqualTo(JsonConvert.SerializeObject(
-                new List<vrm.sb.Spring>
+                new List<runtime.vrm.sb.Spring>
                 {
                     new()
                     {
-                        Name = new gltf.UnicodeString($"Node{nodeId.ID}"),
-                        Joints = new List<vrm.sb.Joint>
+                        Name = new runtime.gltf.UnicodeString($"Node{nodeId.ID}"),
+                        Joints = new List<runtime.vrm.sb.Joint>
                         {
                             new()
                             {
@@ -2227,7 +2229,7 @@ namespace com.github.hkrn
                             },
                             new()
                             {
-                                Node = new gltf.ObjectID(nodeId.ID + 1),
+                                Node = new runtime.gltf.ObjectID(nodeId.ID + 1),
                                 HitRadius = 0.25f,
                                 Stiffness = 0.25f,
                                 DragForce = 0.25f,
@@ -2236,7 +2238,7 @@ namespace com.github.hkrn
                             },
                             new()
                             {
-                                Node = new gltf.ObjectID(nodeId.ID + 2),
+                                Node = new runtime.gltf.ObjectID(nodeId.ID + 2),
                                 HitRadius = 0.5f,
                                 Stiffness = 0.5f,
                                 DragForce = 0.5f,
@@ -2245,7 +2247,7 @@ namespace com.github.hkrn
                             },
                             new()
                             {
-                                Node = new gltf.ObjectID(nodeId.ID + 3),
+                                Node = new runtime.gltf.ObjectID(nodeId.ID + 3),
                                 HitRadius = 0.75f,
                                 Stiffness = 0.75f,
                                 DragForce = 0.75f,
@@ -2254,7 +2256,7 @@ namespace com.github.hkrn
                             },
                             new()
                             {
-                                Node = new gltf.ObjectID(nodeId.ID + 4),
+                                Node = new runtime.gltf.ObjectID(nodeId.ID + 4),
                                 HitRadius = 1,
                                 Stiffness = 1,
                                 DragForce = 1,
@@ -2273,8 +2275,8 @@ namespace com.github.hkrn
             var root = CreateRootGameObject();
             root.AddComponent<NdmfVrmExporterComponent>();
             var assetSaver = new NullAssetSaver();
-            var nodes = new Dictionary<Transform, gltf.ObjectID>();
-            var nodeId = new gltf.ObjectID(42);
+            var nodes = new Dictionary<Transform, runtime.gltf.ObjectID>();
+            var nodeId = new runtime.gltf.ObjectID(42);
             {
                 var rootNode = new GameObject
                 {
@@ -2300,7 +2302,7 @@ namespace com.github.hkrn
                             parent = rootNode.transform
                         }
                     };
-                    nodes.Add(firstChildNode.transform, new gltf.ObjectID(nodeId.ID + 1));
+                    nodes.Add(firstChildNode.transform, new runtime.gltf.ObjectID(nodeId.ID + 1));
                     var firstChildNode2 = new GameObject
                     {
                         transform =
@@ -2308,7 +2310,7 @@ namespace com.github.hkrn
                             parent = firstChildNode.transform
                         }
                     };
-                    nodes.Add(firstChildNode2.transform, new gltf.ObjectID(nodeId.ID + 2));
+                    nodes.Add(firstChildNode2.transform, new runtime.gltf.ObjectID(nodeId.ID + 2));
                     var secondChildNode = new GameObject
                     {
                         transform =
@@ -2316,7 +2318,7 @@ namespace com.github.hkrn
                             parent = rootNode.transform
                         }
                     };
-                    nodes.Add(secondChildNode.transform, new gltf.ObjectID(nodeId.ID + 3));
+                    nodes.Add(secondChildNode.transform, new runtime.gltf.ObjectID(nodeId.ID + 3));
                     var secondChildNode2 = new GameObject
                     {
                         transform =
@@ -2324,26 +2326,26 @@ namespace com.github.hkrn
                             parent = secondChildNode.transform
                         }
                     };
-                    nodes.Add(secondChildNode2.transform, new gltf.ObjectID(nodeId.ID + 4));
+                    nodes.Add(secondChildNode2.transform, new runtime.gltf.ObjectID(nodeId.ID + 4));
                 }
             }
-            var allMorphTargets = new Dictionary<string, (gltf.ObjectID, int)>();
+            var allMorphTargets = new Dictionary<string, (runtime.gltf.ObjectID, int)>();
             var extensionUsed = new HashSet<string>();
             var logger = new UnityConsoleLogger();
             var exporter = new VrmRootExporter(root, assetSaver, logger, nodes, allMorphTargets, extensionUsed);
             var sb = exporter.ExportSpringBone();
             Assert.That(sb.Springs, Is.Not.Null);
             Assert.That(JsonConvert.SerializeObject(sb.Springs), Is.EqualTo(JsonConvert.SerializeObject(
-                new List<vrm.sb.Spring>
+                new List<runtime.vrm.sb.Spring>
                 {
                     new()
                     {
-                        Name = new gltf.UnicodeString($"Node{nodeId.ID}.1"),
-                        Joints = new List<vrm.sb.Joint>
+                        Name = new runtime.gltf.UnicodeString($"Node{nodeId.ID}.1"),
+                        Joints = new List<runtime.vrm.sb.Joint>
                         {
                             new()
                             {
-                                Node = new gltf.ObjectID(nodeId.ID + 1),
+                                Node = new runtime.gltf.ObjectID(nodeId.ID + 1),
                                 HitRadius = 1,
                                 Stiffness = 1,
                                 DragForce = 1,
@@ -2352,7 +2354,7 @@ namespace com.github.hkrn
                             },
                             new()
                             {
-                                Node = new gltf.ObjectID(nodeId.ID + 2),
+                                Node = new runtime.gltf.ObjectID(nodeId.ID + 2),
                                 HitRadius = 1,
                                 Stiffness = 1,
                                 DragForce = 1,
@@ -2363,12 +2365,12 @@ namespace com.github.hkrn
                     },
                     new()
                     {
-                        Name = new gltf.UnicodeString($"Node{nodeId.ID}.2"),
-                        Joints = new List<vrm.sb.Joint>
+                        Name = new runtime.gltf.UnicodeString($"Node{nodeId.ID}.2"),
+                        Joints = new List<runtime.vrm.sb.Joint>
                         {
                             new()
                             {
-                                Node = new gltf.ObjectID(nodeId.ID + 3),
+                                Node = new runtime.gltf.ObjectID(nodeId.ID + 3),
                                 HitRadius = 1,
                                 Stiffness = 1,
                                 DragForce = 1,
@@ -2377,7 +2379,7 @@ namespace com.github.hkrn
                             },
                             new()
                             {
-                                Node = new gltf.ObjectID(nodeId.ID + 4),
+                                Node = new runtime.gltf.ObjectID(nodeId.ID + 4),
                                 HitRadius = 1,
                                 Stiffness = 1,
                                 DragForce = 1,
@@ -2397,8 +2399,8 @@ namespace com.github.hkrn
             var root = CreateRootGameObject();
             root.AddComponent<NdmfVrmExporterComponent>();
             var assetSaver = new NullAssetSaver();
-            var nodes = new Dictionary<Transform, gltf.ObjectID>();
-            var nodeId = new gltf.ObjectID(42);
+            var nodes = new Dictionary<Transform, runtime.gltf.ObjectID>();
+            var nodeId = new runtime.gltf.ObjectID(42);
             {
                 var rootNode = new GameObject
                 {
@@ -2424,7 +2426,7 @@ namespace com.github.hkrn
                             parent = rootNode.transform
                         }
                     };
-                    nodes.Add(firstChildNode.transform, new gltf.ObjectID(nodeId.ID + 1));
+                    nodes.Add(firstChildNode.transform, new runtime.gltf.ObjectID(nodeId.ID + 1));
                     var firstChildNode2 = new GameObject
                     {
                         transform =
@@ -2432,7 +2434,7 @@ namespace com.github.hkrn
                             parent = firstChildNode.transform
                         }
                     };
-                    nodes.Add(firstChildNode2.transform, new gltf.ObjectID(nodeId.ID + 2));
+                    nodes.Add(firstChildNode2.transform, new runtime.gltf.ObjectID(nodeId.ID + 2));
                     var secondChildNode = new GameObject
                     {
                         transform =
@@ -2440,7 +2442,7 @@ namespace com.github.hkrn
                             parent = rootNode.transform
                         }
                     };
-                    nodes.Add(secondChildNode.transform, new gltf.ObjectID(nodeId.ID + 3));
+                    nodes.Add(secondChildNode.transform, new runtime.gltf.ObjectID(nodeId.ID + 3));
                     var secondChildNode2 = new GameObject
                     {
                         transform =
@@ -2448,26 +2450,26 @@ namespace com.github.hkrn
                             parent = secondChildNode.transform
                         }
                     };
-                    nodes.Add(secondChildNode2.transform, new gltf.ObjectID(nodeId.ID + 4));
+                    nodes.Add(secondChildNode2.transform, new runtime.gltf.ObjectID(nodeId.ID + 4));
                 }
             }
-            var allMorphTargets = new Dictionary<string, (gltf.ObjectID, int)>();
+            var allMorphTargets = new Dictionary<string, (runtime.gltf.ObjectID, int)>();
             var extensionUsed = new HashSet<string>();
             var logger = new UnityConsoleLogger();
             var exporter = new VrmRootExporter(root, assetSaver, logger, nodes, allMorphTargets, extensionUsed);
             var sb = exporter.ExportSpringBone();
             Assert.That(sb.Springs, Is.Not.Null);
             Assert.That(JsonConvert.SerializeObject(sb.Springs), Is.EqualTo(JsonConvert.SerializeObject(
-                new List<vrm.sb.Spring>
+                new List<runtime.vrm.sb.Spring>
                 {
                     new()
                     {
-                        Name = new gltf.UnicodeString($"Node{nodeId.ID}.1"),
-                        Joints = new List<vrm.sb.Joint>
+                        Name = new runtime.gltf.UnicodeString($"Node{nodeId.ID}.1"),
+                        Joints = new List<runtime.vrm.sb.Joint>
                         {
                             new()
                             {
-                                Node = new gltf.ObjectID(nodeId.ID),
+                                Node = new runtime.gltf.ObjectID(nodeId.ID),
                                 HitRadius = 1,
                                 Stiffness = 1,
                                 DragForce = 1,
@@ -2476,7 +2478,7 @@ namespace com.github.hkrn
                             },
                             new()
                             {
-                                Node = new gltf.ObjectID(nodeId.ID + 1),
+                                Node = new runtime.gltf.ObjectID(nodeId.ID + 1),
                                 HitRadius = 1,
                                 Stiffness = 1,
                                 DragForce = 1,
@@ -2485,7 +2487,7 @@ namespace com.github.hkrn
                             },
                             new()
                             {
-                                Node = new gltf.ObjectID(nodeId.ID + 2),
+                                Node = new runtime.gltf.ObjectID(nodeId.ID + 2),
                                 HitRadius = 1,
                                 Stiffness = 1,
                                 DragForce = 1,
@@ -2496,12 +2498,12 @@ namespace com.github.hkrn
                     },
                     new()
                     {
-                        Name = new gltf.UnicodeString($"Node{nodeId.ID}.2"),
-                        Joints = new List<vrm.sb.Joint>
+                        Name = new runtime.gltf.UnicodeString($"Node{nodeId.ID}.2"),
+                        Joints = new List<runtime.vrm.sb.Joint>
                         {
                             new()
                             {
-                                Node = new gltf.ObjectID(nodeId.ID + 3),
+                                Node = new runtime.gltf.ObjectID(nodeId.ID + 3),
                                 HitRadius = 1,
                                 Stiffness = 1,
                                 DragForce = 1,
@@ -2510,7 +2512,7 @@ namespace com.github.hkrn
                             },
                             new()
                             {
-                                Node = new gltf.ObjectID(nodeId.ID + 4),
+                                Node = new runtime.gltf.ObjectID(nodeId.ID + 4),
                                 HitRadius = 1,
                                 Stiffness = 1,
                                 DragForce = 1,
@@ -2531,18 +2533,18 @@ namespace com.github.hkrn
             var root = CreateRootGameObject();
             root.AddComponent<NdmfVrmExporterComponent>();
             var assetSaver = new NullAssetSaver();
-            var nodes = new Dictionary<Transform, gltf.ObjectID>();
-            var allMorphTargets = new Dictionary<string, (gltf.ObjectID, int)>();
+            var nodes = new Dictionary<Transform, runtime.gltf.ObjectID>();
+            var allMorphTargets = new Dictionary<string, (runtime.gltf.ObjectID, int)>();
             var extensionUsed = new HashSet<string>();
             var logger = new UnityConsoleLogger();
             var exporter = new VrmRootExporter(root, assetSaver, logger, nodes, allMorphTargets, extensionUsed);
             var material = new Material(Shader.Find("Hidden/lilToonTransparent"));
             var mtoonTexture = new NdmfVrmExporter.MToonTexture();
             var gltfRoot = NewEmptyGltfRoot();
-            var gltfExporter = new gltf.exporter.Exporter();
+            var gltfExporter = new runtime.gltf.exporter.Exporter();
             var materialExporter = new GltfMaterialExporter(gltfRoot, gltfExporter, extensionUsed);
             var mtoon = exporter.ExportMToon(material, mtoonTexture, materialExporter);
-            Assert.That(JsonConvert.SerializeObject(mtoon), Is.EqualTo(JsonConvert.SerializeObject(new vrm.mtoon.MToon
+            Assert.That(JsonConvert.SerializeObject(mtoon), Is.EqualTo(JsonConvert.SerializeObject(new runtime.vrm.mtoon.MToon
             {
                 GIEqualizationFactor = 1,
                 MatcapFactor = System.Numerics.Vector3.Zero,
@@ -2559,8 +2561,8 @@ namespace com.github.hkrn
             var component = root.AddComponent<NdmfVrmExporterComponent>();
             component.enableMToonRimLight = true;
             var assetSaver = new NullAssetSaver();
-            var nodes = new Dictionary<Transform, gltf.ObjectID>();
-            var allMorphTargets = new Dictionary<string, (gltf.ObjectID, int)>();
+            var nodes = new Dictionary<Transform, runtime.gltf.ObjectID>();
+            var allMorphTargets = new Dictionary<string, (runtime.gltf.ObjectID, int)>();
             var extensionUsed = new HashSet<string>();
             var logger = new UnityConsoleLogger();
             var exporter = new VrmRootExporter(root, assetSaver, logger, nodes, allMorphTargets, extensionUsed);
@@ -2573,20 +2575,20 @@ namespace com.github.hkrn
             material.SetTexture($"_ShadowBorderMask", Texture2D.blackTexture);
             var mtoonTexture = new NdmfVrmExporter.MToonTexture();
             var gltfRoot = NewEmptyGltfRoot();
-            var gltfExporter = new gltf.exporter.Exporter();
+            var gltfExporter = new runtime.gltf.exporter.Exporter();
             var materialExporter = new GltfMaterialExporter(gltfRoot, gltfExporter, extensionUsed);
             var mtoon = exporter.ExportMToon(material, mtoonTexture, materialExporter);
-            Assert.That(JsonConvert.SerializeObject(mtoon), Is.EqualTo(JsonConvert.SerializeObject(new vrm.mtoon.MToon
+            Assert.That(JsonConvert.SerializeObject(mtoon), Is.EqualTo(JsonConvert.SerializeObject(new runtime.vrm.mtoon.MToon
             {
                 ShadeColorFactor = System.Numerics.Vector3.One,
                 MatcapFactor = System.Numerics.Vector3.Zero,
-                ShadeMultiplyTexture = new gltf.material.TextureInfo
+                ShadeMultiplyTexture = new runtime.gltf.material.TextureInfo
                 {
-                    Index = new gltf.ObjectID(0),
+                    Index = new runtime.gltf.ObjectID(0),
                 },
-                ShadingShiftTexture = new vrm.mtoon.ShadingShiftTexture
+                ShadingShiftTexture = new runtime.vrm.mtoon.ShadingShiftTexture
                 {
-                    Index = new gltf.ObjectID(1),
+                    Index = new runtime.gltf.ObjectID(1),
                 },
                 ShadingShiftFactor = 0,
                 ShadingToonyFactor = 0.5f,
@@ -2603,8 +2605,8 @@ namespace com.github.hkrn
             var component = root.AddComponent<NdmfVrmExporterComponent>();
             component.enableMToonRimLight = true;
             var assetSaver = new NullAssetSaver();
-            var nodes = new Dictionary<Transform, gltf.ObjectID>();
-            var allMorphTargets = new Dictionary<string, (gltf.ObjectID, int)>();
+            var nodes = new Dictionary<Transform, runtime.gltf.ObjectID>();
+            var allMorphTargets = new Dictionary<string, (runtime.gltf.ObjectID, int)>();
             var extensionUsed = new HashSet<string>();
             var logger = new UnityConsoleLogger();
             var exporter = new VrmRootExporter(root, assetSaver, logger, nodes, allMorphTargets, extensionUsed);
@@ -2616,16 +2618,16 @@ namespace com.github.hkrn
             material.SetTexture($"_ShadowColorTex", Texture2D.whiteTexture);
             var mtoonTexture = new NdmfVrmExporter.MToonTexture();
             var gltfRoot = NewEmptyGltfRoot();
-            var gltfExporter = new gltf.exporter.Exporter();
+            var gltfExporter = new runtime.gltf.exporter.Exporter();
             var materialExporter = new GltfMaterialExporter(gltfRoot, gltfExporter, extensionUsed);
             var mtoon = exporter.ExportMToon(material, mtoonTexture, materialExporter);
-            Assert.That(JsonConvert.SerializeObject(mtoon), Is.EqualTo(JsonConvert.SerializeObject(new vrm.mtoon.MToon
+            Assert.That(JsonConvert.SerializeObject(mtoon), Is.EqualTo(JsonConvert.SerializeObject(new runtime.vrm.mtoon.MToon
             {
                 ShadeColorFactor = new Color(0.82f, 0.76f, 0.85f).ToVector3(ColorSpace.Gamma, ColorSpace.Linear),
                 MatcapFactor = System.Numerics.Vector3.Zero,
-                ShadeMultiplyTexture = new gltf.material.TextureInfo
+                ShadeMultiplyTexture = new runtime.gltf.material.TextureInfo
                 {
-                    Index = new gltf.ObjectID(0),
+                    Index = new runtime.gltf.ObjectID(0),
                 },
                 ShadingShiftFactor = 0,
                 ShadingToonyFactor = 0.5f,
@@ -2642,8 +2644,8 @@ namespace com.github.hkrn
             var component = root.AddComponent<NdmfVrmExporterComponent>();
             component.enableMToonRimLight = true;
             var assetSaver = new NullAssetSaver();
-            var nodes = new Dictionary<Transform, gltf.ObjectID>();
-            var allMorphTargets = new Dictionary<string, (gltf.ObjectID, int)>();
+            var nodes = new Dictionary<Transform, runtime.gltf.ObjectID>();
+            var allMorphTargets = new Dictionary<string, (runtime.gltf.ObjectID, int)>();
             var extensionUsed = new HashSet<string>();
             var logger = new UnityConsoleLogger();
             var exporter = new VrmRootExporter(root, assetSaver, logger, nodes, allMorphTargets, extensionUsed);
@@ -2657,10 +2659,10 @@ namespace com.github.hkrn
             material.SetTexture($"_RimColorTex", Texture2D.whiteTexture);
             var mtoonTexture = new NdmfVrmExporter.MToonTexture();
             var gltfRoot = NewEmptyGltfRoot();
-            var gltfExporter = new gltf.exporter.Exporter();
+            var gltfExporter = new runtime.gltf.exporter.Exporter();
             var materialExporter = new GltfMaterialExporter(gltfRoot, gltfExporter, extensionUsed);
             var mtoon = exporter.ExportMToon(material, mtoonTexture, materialExporter);
-            Assert.That(JsonConvert.SerializeObject(mtoon), Is.EqualTo(JsonConvert.SerializeObject(new vrm.mtoon.MToon
+            Assert.That(JsonConvert.SerializeObject(mtoon), Is.EqualTo(JsonConvert.SerializeObject(new runtime.vrm.mtoon.MToon
             {
                 ShadeColorFactor = System.Numerics.Vector3.One,
                 MatcapFactor = System.Numerics.Vector3.Zero,
@@ -2668,9 +2670,9 @@ namespace com.github.hkrn
                 ParametricRimColorFactor = new System.Numerics.Vector3(1, 0, 1),
                 ParametricRimFresnelPowerFactor = 1,
                 ParametricRimLiftFactor = 0.5f,
-                RimMultiplyTexture = new gltf.material.TextureInfo
+                RimMultiplyTexture = new runtime.gltf.material.TextureInfo
                 {
-                    Index = new gltf.ObjectID(0),
+                    Index = new runtime.gltf.ObjectID(0),
                 },
                 GIEqualizationFactor = 1,
                 TransparentWithZWrite = false,
@@ -2684,8 +2686,8 @@ namespace com.github.hkrn
             var component = root.AddComponent<NdmfVrmExporterComponent>();
             component.enableMToonMatCap = true;
             var assetSaver = new NullAssetSaver();
-            var nodes = new Dictionary<Transform, gltf.ObjectID>();
-            var allMorphTargets = new Dictionary<string, (gltf.ObjectID, int)>();
+            var nodes = new Dictionary<Transform, runtime.gltf.ObjectID>();
+            var allMorphTargets = new Dictionary<string, (runtime.gltf.ObjectID, int)>();
             var extensionUsed = new HashSet<string>();
             var logger = new UnityConsoleLogger();
             var exporter = new VrmRootExporter(root, assetSaver, logger, nodes, allMorphTargets, extensionUsed);
@@ -2697,20 +2699,20 @@ namespace com.github.hkrn
             material.SetTexture($"_MatCapBlendMask", Texture2D.blackTexture);
             var mtoonTexture = new NdmfVrmExporter.MToonTexture();
             var gltfRoot = NewEmptyGltfRoot();
-            var gltfExporter = new gltf.exporter.Exporter();
+            var gltfExporter = new runtime.gltf.exporter.Exporter();
             var materialExporter = new GltfMaterialExporter(gltfRoot, gltfExporter, extensionUsed);
             var mtoon = exporter.ExportMToon(material, mtoonTexture, materialExporter);
-            Assert.That(JsonConvert.SerializeObject(mtoon), Is.EqualTo(JsonConvert.SerializeObject(new vrm.mtoon.MToon
+            Assert.That(JsonConvert.SerializeObject(mtoon), Is.EqualTo(JsonConvert.SerializeObject(new runtime.vrm.mtoon.MToon
             {
                 ShadeColorFactor = System.Numerics.Vector3.One,
                 MatcapFactor = new Color(0.25f, 0.25f, 0.25f).ToVector3(ColorSpace.Gamma, ColorSpace.Linear),
-                MatcapTexture = new gltf.material.TextureInfo
+                MatcapTexture = new runtime.gltf.material.TextureInfo
                 {
-                    Index = new gltf.ObjectID(0),
+                    Index = new runtime.gltf.ObjectID(0),
                 },
-                RimMultiplyTexture = new gltf.material.TextureInfo
+                RimMultiplyTexture = new runtime.gltf.material.TextureInfo
                 {
-                    Index = new gltf.ObjectID(1),
+                    Index = new runtime.gltf.ObjectID(1),
                 },
                 RimLightingMixFactor = 1,
                 GIEqualizationFactor = 1,
@@ -2725,8 +2727,8 @@ namespace com.github.hkrn
             var component = root.AddComponent<NdmfVrmExporterComponent>();
             component.enableMToonOutline = true;
             var assetSaver = new NullAssetSaver();
-            var nodes = new Dictionary<Transform, gltf.ObjectID>();
-            var allMorphTargets = new Dictionary<string, (gltf.ObjectID, int)>();
+            var nodes = new Dictionary<Transform, runtime.gltf.ObjectID>();
+            var allMorphTargets = new Dictionary<string, (runtime.gltf.ObjectID, int)>();
             var extensionUsed = new HashSet<string>();
             var logger = new UnityConsoleLogger();
             var exporter = new VrmRootExporter(root, assetSaver, logger, nodes, allMorphTargets, extensionUsed);
@@ -2737,20 +2739,20 @@ namespace com.github.hkrn
             material.SetTexture($"_OutlineWidthMask", Texture2D.whiteTexture);
             var mtoonTexture = new NdmfVrmExporter.MToonTexture();
             var gltfRoot = NewEmptyGltfRoot();
-            var gltfExporter = new gltf.exporter.Exporter();
+            var gltfExporter = new runtime.gltf.exporter.Exporter();
             var materialExporter = new GltfMaterialExporter(gltfRoot, gltfExporter, extensionUsed);
             var mtoon = exporter.ExportMToon(material, mtoonTexture, materialExporter);
-            Assert.That(JsonConvert.SerializeObject(mtoon), Is.EqualTo(JsonConvert.SerializeObject(new vrm.mtoon.MToon
+            Assert.That(JsonConvert.SerializeObject(mtoon), Is.EqualTo(JsonConvert.SerializeObject(new runtime.vrm.mtoon.MToon
             {
                 ShadeColorFactor = System.Numerics.Vector3.One,
                 MatcapFactor = System.Numerics.Vector3.Zero,
-                OutlineWidthMode = vrm.mtoon.OutlineWidthMode.WorldCoordinates,
+                OutlineWidthMode = runtime.vrm.mtoon.OutlineWidthMode.WorldCoordinates,
                 OutlineLightingMixFactor = 1,
                 OutlineWidthFactor = 0.01f,
                 OutlineColorFactor = new System.Numerics.Vector3(0, 1, 1),
-                OutlineWidthMultiplyTexture = new gltf.material.TextureInfo
+                OutlineWidthMultiplyTexture = new runtime.gltf.material.TextureInfo
                 {
-                    Index = new gltf.ObjectID(0),
+                    Index = new runtime.gltf.ObjectID(0),
                 },
                 GIEqualizationFactor = 1,
                 RimLightingMixFactor = 0,
@@ -2768,9 +2770,9 @@ namespace com.github.hkrn
             {
                 name = "Humanoid(Clone)"
             };
-            var nodes = new Dictionary<Transform, gltf.ObjectID>
+            var nodes = new Dictionary<Transform, runtime.gltf.ObjectID>
             {
-                { root.transform, new gltf.ObjectID(rootNodeId) }
+                { root.transform, new runtime.gltf.ObjectID(rootNodeId) }
             };
             const uint hipNodeId = rootNodeId + 1;
             SetupDummyHumanoidAvatar(root, hipNodeId, nodes);
@@ -2890,9 +2892,9 @@ namespace com.github.hkrn
             {
                 name = "Humanoid(Clone)"
             };
-            var nodes = new Dictionary<Transform, gltf.ObjectID>
+            var nodes = new Dictionary<Transform, runtime.gltf.ObjectID>
             {
-                { root.transform, new gltf.ObjectID(rootNodeId) }
+                { root.transform, new runtime.gltf.ObjectID(rootNodeId) }
             };
             const uint hipNodeId = rootNodeId + 1;
             SetupDummyHumanoidAvatar(root, hipNodeId, nodes);
@@ -3019,9 +3021,9 @@ namespace com.github.hkrn
             {
                 name = "Humanoid(Clone)"
             };
-            var nodes = new Dictionary<Transform, gltf.ObjectID>
+            var nodes = new Dictionary<Transform, runtime.gltf.ObjectID>
             {
-                { root.transform, new gltf.ObjectID(rootNodeId) }
+                { root.transform, new runtime.gltf.ObjectID(rootNodeId) }
             };
             const uint hipNodeId = rootNodeId + 1;
             SetupDummyHumanoidAvatar(root, hipNodeId, nodes);
@@ -3163,9 +3165,9 @@ namespace com.github.hkrn
             {
                 name = "Humanoid(Clone)"
             };
-            var nodes = new Dictionary<Transform, gltf.ObjectID>
+            var nodes = new Dictionary<Transform, runtime.gltf.ObjectID>
             {
-                { root.transform, new gltf.ObjectID(rootNodeId) }
+                { root.transform, new runtime.gltf.ObjectID(rootNodeId) }
             };
             const uint hipNodeId = rootNodeId + 1;
             SetupDummyHumanoidAvatar(root, hipNodeId, nodes);
@@ -3307,7 +3309,7 @@ namespace com.github.hkrn
             using var exporter = new NdmfVrmExporter(root, assetSaver, variants, logger);
             using var stream = new MemoryStream();
             var json = exporter.Export(stream);
-            var gltfRoot = gltf.Document.LoadFromString(json);
+            var gltfRoot = runtime.gltf.Document.LoadFromString(json);
             var bin = stream.ToArray();
             Assert.That(gltfRoot, Is.Not.Null);
             Assert.That(gltfRoot.Asset.Version, Is.EqualTo("2.0"));
@@ -3337,9 +3339,9 @@ namespace com.github.hkrn
             {
                 name = "Humanoid(Clone)"
             };
-            var nodes = new Dictionary<Transform, gltf.ObjectID>
+            var nodes = new Dictionary<Transform, runtime.gltf.ObjectID>
             {
-                { root.transform, new gltf.ObjectID(rootNodeId) }
+                { root.transform, new runtime.gltf.ObjectID(rootNodeId) }
             };
             const uint hipNodeId = rootNodeId + 1;
             SetupDummyHumanoidAvatar(root, hipNodeId, nodes);

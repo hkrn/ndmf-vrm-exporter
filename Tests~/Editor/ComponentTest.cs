@@ -1,11 +1,12 @@
 // SPDX-FileCopyrightText: 2024-present hkrn
 // SPDX-License-Identifier: MPL-2.0
 
+using com.github.hkrn.nve.runtime;
 using NUnit.Framework;
 using UnityEngine;
 
 // ReSharper disable once CheckNamespace
-namespace com.github.hkrn
+namespace com.github.hkrn.nve.tests
 {
     internal sealed class ComponentTest
     {
@@ -31,7 +32,7 @@ namespace com.github.hkrn
             var go = new GameObject();
             var component = go.AddComponent<NdmfVrmExporterComponent>();
             Assert.That(component.HasLicenseUrl, Is.True);
-            Assert.That(component.licenseUrl, Is.EqualTo(vrm.core.Meta.DefaultLicenseUrl));
+            Assert.That(component.licenseUrl, Is.EqualTo(runtime.vrm.core.Meta.DefaultLicenseUrl));
             component.licenseUrl = string.Empty;
             Assert.That(component.HasLicenseUrl, Is.False);
             component.licenseUrl = "no-such-license-url";

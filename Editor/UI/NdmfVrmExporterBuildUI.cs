@@ -3,6 +3,7 @@
 
 #if NVE_HAS_NDMF_PLATFORM_SUPPORT
 using System.IO;
+using com.github.hkrn.nve.runtime;
 using nadena.dev.ndmf;
 using nadena.dev.ndmf.platform;
 using UnityEngine.UIElements;
@@ -11,7 +12,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 // ReSharper disable once CheckNamespace
-namespace com.github.hkrn.ui
+namespace com.github.hkrn.nve.editor.ui
 {
     internal class NdmfVrmExporterBuildUI : BuildUIElement
     {

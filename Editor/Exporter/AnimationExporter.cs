@@ -10,20 +10,21 @@ using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using UnityEditor;
 using UnityEngine;
+using com.github.hkrn.nve.runtime;
 using Object = UnityEngine.Object;
 
 // ReSharper disable once CheckNamespace
-namespace com.github.hkrn
+namespace com.github.hkrn.nve.editor
 {
     internal static class AnimationExporter
     {
-        private static readonly string VrmcAnimation = "VRMC_vrm_animation";
+        private static readonly string VrmcAnimation = "VRMC_runtime.vrm.animation";
 
         private class AnimationUnit
         {
-            public gltf.exporter.KeyframeAccessorBundle Bundle { get; } = new();
+            public runtime.gltf.exporter.KeyframeAccessorBundle Bundle { get; } = new();
             public Transform Transform { get; init; } = null!;
-            public gltf.ObjectID NodeID;
+            public runtime.gltf.ObjectID NodeID;
         }
 
         private class AnimationModeScope : IDisposable
@@ -75,44 +76,44 @@ namespace com.github.hkrn
         {
             var packageJsonFile = File.ReadAllText($"Packages/{PackageJson.Name}/package.json");
             var packageJson = PackageJson.LoadFromString(packageJsonFile);
-            var root = new gltf.Root
+            var root = new runtime.gltf.Root
             {
-                Asset = new gltf.asset.Asset()
+                Asset = new runtime.gltf.asset.Asset()
                 {
                     Version = "2.0",
                     Generator = $"{packageJson.DisplayName} {packageJson.Version}",
                 },
-                Accessors = new List<gltf.accessor.Accessor>(),
-                Animations = new List<gltf.animation.Animation>(),
-                Buffers = new List<gltf.buffer.Buffer>(),
-                BufferViews = new List<gltf.buffer.BufferView>(),
+                Accessors = new List<runtime.gltf.accessor.Accessor>(),
+                Animations = new List<runtime.gltf.animation.Animation>(),
+                Buffers = new List<runtime.gltf.buffer.Buffer>(),
+                BufferViews = new List<runtime.gltf.buffer.BufferView>(),
                 Extensions = new Dictionary<string, JToken>(),
                 ExtensionsUsed = new List<string>
                 {
                     VrmcAnimation,
                 },
-                Nodes = new List<gltf.node.Node>()
+                Nodes = new List<runtime.gltf.node.Node>()
                 {
                     new()
                     {
                         Translation = System.Numerics.Vector3.Zero,
                         Rotation = System.Numerics.Quaternion.Identity,
                         Scale = System.Numerics.Vector3.One,
-                        Children = new List<gltf.ObjectID> { new(1) },
+                        Children = new List<runtime.gltf.ObjectID> { new(1) },
                     }
                 },
-                Scenes = new List<gltf.scene.Scene>
+                Scenes = new List<runtime.gltf.scene.Scene>
                 {
                     new()
                     {
-                        Name = new gltf.UnicodeString("root"),
-                        Nodes = new List<gltf.ObjectID>
+                        Name = new runtime.gltf.UnicodeString("root"),
+                        Nodes = new List<runtime.gltf.ObjectID>
                         {
                             new(0),
                         }
                     }
                 },
-                Scene = new gltf.ObjectID(0),
+                Scene = new runtime.gltf.ObjectID(0),
             };
 
             var units = new Dictionary<HumanBodyBones, AnimationUnit>();
@@ -127,15 +128,15 @@ namespace com.github.hkrn
 
                 var unit = new AnimationUnit { Transform = transform };
                 var humanBodyNode = GetHumanBodyNode(transform, humanBodyBoneId, units);
-                var nodeID = new gltf.ObjectID((uint)root.Nodes.Count);
+                var nodeID = new runtime.gltf.ObjectID((uint)root.Nodes.Count);
                 unit.NodeID = nodeID;
-                root.Nodes.Add(new gltf.node.Node
+                root.Nodes.Add(new runtime.gltf.node.Node
                 {
-                    Name = new gltf.UnicodeString(transform.name),
+                    Name = new runtime.gltf.UnicodeString(transform.name),
                     Translation = humanBodyNode.Translation.ToVector3WithCoordinateSpace(),
                     Rotation = humanBodyNode.Rotation.ToQuaternionWithCoordinateSpace(),
                     Scale = humanBodyNode.Scale.ToVector3(),
-                    Children = new List<gltf.ObjectID>(),
+                    Children = new List<runtime.gltf.ObjectID>(),
                 });
                 if (units.TryGetValue(humanBodyNode.ParentHumanBodyBones, out var parentUnit))
                 {
@@ -169,23 +170,23 @@ namespace com.github.hkrn
 
                     var transform = unit.Transform;
                     var humanBodyNode = GetHumanBodyNode(transform, humanBodyBoneId, units);
-                    unit.Bundle.Rotations.Keyframes.Add(new gltf.exporter.KeyframeUnit(time,
+                    unit.Bundle.Rotations.Keyframes.Add(new runtime.gltf.exporter.KeyframeUnit(time,
                         humanBodyNode.Rotation.ToQuaternionWithCoordinateSpace()));
                     if (humanBodyBoneId != HumanBodyBones.Hips)
                     {
                         continue;
                     }
 
-                    unit.Bundle.Translations.Keyframes.Add(new gltf.exporter.KeyframeUnit(time,
+                    unit.Bundle.Translations.Keyframes.Add(new runtime.gltf.exporter.KeyframeUnit(time,
                         humanBodyNode.Translation.ToVector3WithCoordinateSpace()));
                 }
             }
 
-            var exporter = new gltf.exporter.Exporter();
-            var animation = new gltf.animation.Animation
+            var exporter = new runtime.gltf.exporter.Exporter();
+            var animation = new runtime.gltf.animation.Animation
             {
-                Channels = new List<gltf.animation.Channel>(),
-                Samplers = new List<gltf.animation.AnimationSampler>(),
+                Channels = new List<runtime.gltf.animation.Channel>(),
+                Samplers = new List<runtime.gltf.animation.AnimationSampler>(),
             };
             for (HumanBodyBones humanBodyBoneId = 0; humanBodyBoneId < HumanBodyBones.LastBone; humanBodyBoneId++)
             {
@@ -195,7 +196,7 @@ namespace com.github.hkrn
                 }
 
                 var transform = unit.Transform;
-                var name = new gltf.UnicodeString(transform.name);
+                var name = new runtime.gltf.UnicodeString(transform.name);
                 var output = exporter.SerializeAnimationSamplerBundleOutput(root, name, unit.Bundle);
                 if (output.Rotations == null)
                 {
@@ -203,15 +204,15 @@ namespace com.github.hkrn
                 }
 
                 var nodeID = unit.NodeID;
-                var rotationAnimationSamplerId = new gltf.ObjectID((uint)animation.Samplers.Count);
+                var rotationAnimationSamplerId = new runtime.gltf.ObjectID((uint)animation.Samplers.Count);
                 animation.Samplers.Add(output.Rotations);
-                animation.Channels.Add(new gltf.animation.Channel
+                animation.Channels.Add(new runtime.gltf.animation.Channel
                 {
                     Sampler = rotationAnimationSamplerId,
-                    Target = new gltf.animation.ChannelTarget
+                    Target = new runtime.gltf.animation.ChannelTarget
                     {
                         Node = nodeID,
-                        Path = gltf.animation.Path.Rotation,
+                        Path = runtime.gltf.animation.Path.Rotation,
                     }
                 });
                 if (output.Translations == null)
@@ -219,38 +220,38 @@ namespace com.github.hkrn
                     continue;
                 }
 
-                var translationAnimationSamplerId = new gltf.ObjectID((uint)animation.Samplers.Count);
+                var translationAnimationSamplerId = new runtime.gltf.ObjectID((uint)animation.Samplers.Count);
                 animation.Samplers.Add(output.Translations);
-                animation.Channels.Add(new gltf.animation.Channel
+                animation.Channels.Add(new runtime.gltf.animation.Channel
                 {
                     Sampler = translationAnimationSamplerId,
-                    Target = new gltf.animation.ChannelTarget
+                    Target = new runtime.gltf.animation.ChannelTarget
                     {
                         Node = nodeID,
-                        Path = gltf.animation.Path.Translation,
+                        Path = runtime.gltf.animation.Path.Translation,
                     }
                 });
             }
 
             root.Animations.Add(animation);
-            root.Buffers.Add(new gltf.buffer.Buffer
+            root.Buffers.Add(new runtime.gltf.buffer.Buffer
             {
                 ByteLength = exporter.Length,
             });
-            var metadata = new Dictionary<string, gltf.UnicodeString>
+            var metadata = new Dictionary<string, runtime.gltf.UnicodeString>
             {
-                {"origin.name", new gltf.UnicodeString(humanoidAnimationClip.name) },
-                {"origin.uuid", new gltf.UnicodeString(AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(humanoidAnimationClip)))},
+                {"origin.name", new runtime.gltf.UnicodeString(humanoidAnimationClip.name) },
+                {"origin.uuid", new runtime.gltf.UnicodeString(AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(humanoidAnimationClip)))},
             };
             var extras = new Dictionary<string, object>
             {
                 { PackageJson.Name, metadata }
             };
-            var vrma = new vrm.animation.Animation
+            var vrm = new runtime.vrm.animation.Animation
             {
-                Humanoid = new vrm.animation.Humanoid
+                Humanoid = new runtime.vrm.animation.Humanoid
                 {
-                    HumanBones = new vrm.animation.HumanBones
+                    HumanBones = new runtime.vrm.animation.HumanBones
                     {
                         Hips = FindHumanBoneNode(HumanBodyBones.Hips, units)!,
                         Spine = FindHumanBoneNode(HumanBodyBones.Spine, units)!,
@@ -309,14 +310,14 @@ namespace com.github.hkrn
                         RightLittleDistal = FindHumanBoneNode(HumanBodyBones.RightLittleDistal, units),
                     }
                 },
-                Extras = JToken.FromObject(extras, JsonSerializer.Create(gltf.Document.SerializerOptions)),
+                Extras = JToken.FromObject(extras, JsonSerializer.Create(runtime.gltf.Document.SerializerOptions)),
             };
-            root.Extensions.Add(VrmcAnimation, vrm.Document.SaveAsNode(vrma));
+            root.Extensions.Add(VrmcAnimation, runtime.vrm.Document.SaveAsNode(vrm));
             root.Normalize();
-            var json = gltf.Document.SaveAsString(root);
+            var json = runtime.gltf.Document.SaveAsString(root);
             using var stream = new MemoryStream();
             exporter.Export(json, stream);
-            var outputPath = $"{outputDirectoryPath}/{AssetPathUtils.TrimCloneSuffix(humanoidAnimationClip.name)}.vrma";
+            var outputPath = $"{outputDirectoryPath}/{AssetPathUtils.TrimCloneSuffix(humanoidAnimationClip.name)}.runtime.vrm.";
             File.WriteAllBytes(outputPath, stream.ToArray());
         }
 
@@ -359,11 +360,11 @@ namespace com.github.hkrn
             };
         }
 
-        private static vrm.animation.HumanBone? FindHumanBoneNode(HumanBodyBones humanBodyBoneId,
+        private static runtime.vrm.animation.HumanBone? FindHumanBoneNode(HumanBodyBones humanBodyBoneId,
             Dictionary<HumanBodyBones, AnimationUnit> units)
         {
             return units.TryGetValue(humanBodyBoneId, out var unit)
-                ? new vrm.animation.HumanBone { Node = unit.NodeID }
+                ? new runtime.vrm.animation.HumanBone { Node = unit.NodeID }
                 : null;
         }
     }

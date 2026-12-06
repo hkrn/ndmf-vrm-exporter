@@ -13,7 +13,7 @@ using nadena.dev.ndmf;
 using nadena.dev.ndmf.runtime;
 
 // ReSharper disable once CheckNamespace
-namespace com.github.hkrn
+namespace com.github.hkrn.nve.runtime
 {
     [AddComponentMenu("NDMF VRM Exporter/VRM Export Description")]
     [DisallowMultipleComponent]

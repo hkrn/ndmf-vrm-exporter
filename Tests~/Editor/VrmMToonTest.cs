@@ -4,17 +4,18 @@
 using Newtonsoft.Json;
 using NUnit.Framework;
 
-namespace com.github.hkrn
+// ReSharper disable once CheckNamespace
+namespace com.github.hkrn.nve.tests
 {
     internal sealed class VrmMToonTest
     {
-        [TestCase(vrm.mtoon.OutlineWidthMode.None)]
-        [TestCase(vrm.mtoon.OutlineWidthMode.ScreenCoordinates)]
-        [TestCase(vrm.mtoon.OutlineWidthMode.WorldCoordinates)]
-        public void OutlineWidthModeConverter(vrm.mtoon.OutlineWidthMode expected)
+        [TestCase(runtime.vrm.mtoon.OutlineWidthMode.None)]
+        [TestCase(runtime.vrm.mtoon.OutlineWidthMode.ScreenCoordinates)]
+        [TestCase(runtime.vrm.mtoon.OutlineWidthMode.WorldCoordinates)]
+        public void OutlineWidthModeConverter(runtime.vrm.mtoon.OutlineWidthMode expected)
         {
-            var json = JsonConvert.SerializeObject(expected, gltf.Document.SerializerOptions);
-            var result = JsonConvert.DeserializeObject<vrm.mtoon.OutlineWidthMode>(json, gltf.Document.SerializerOptions);
+            var json = JsonConvert.SerializeObject(expected, runtime.gltf.Document.SerializerOptions);
+            var result = JsonConvert.DeserializeObject<runtime.vrm.mtoon.OutlineWidthMode>(json, runtime.gltf.Document.SerializerOptions);
             Assert.That(result, Is.EqualTo(expected));
         }
     }

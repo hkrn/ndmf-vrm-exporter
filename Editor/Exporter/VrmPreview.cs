@@ -8,15 +8,17 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using System.Threading.Tasks;
+using com.github.hkrn.nve.runtime;
 using nadena.dev.ndmf;
 using nadena.dev.ndmf.preview;
 using Newtonsoft.Json.Linq;
 using UnityEditor;
 using UnityEngine;
+using ILogger = com.github.hkrn.nve.runtime.ILogger;
 using Object = UnityEngine.Object;
 
 // ReSharper disable once CheckNamespace
-namespace com.github.hkrn
+namespace com.github.hkrn.nve.editor
 {
     public sealed class VrmPreview : IRenderFilter
     {
@@ -255,25 +257,25 @@ namespace com.github.hkrn
             var component = group.GetData<NdmfVrmExporterComponent>();
             var swappingMaterials = new Dictionary<Material, Material>();
             var assetSaver = new PreviewAssetSaver();
-            var root = new gltf.Root
+            var root = new runtime.gltf.Root
             {
-                Accessors = new List<gltf.accessor.Accessor>(),
-                Asset = new gltf.asset.Asset(),
-                Buffers = new List<gltf.buffer.Buffer>(),
-                BufferViews = new List<gltf.buffer.BufferView>(),
+                Accessors = new List<runtime.gltf.accessor.Accessor>(),
+                Asset = new runtime.gltf.asset.Asset(),
+                Buffers = new List<runtime.gltf.buffer.Buffer>(),
+                BufferViews = new List<runtime.gltf.buffer.BufferView>(),
                 Extensions = new Dictionary<string, JToken>(),
                 ExtensionsUsed = new List<string>(),
-                Images = new List<gltf.buffer.Image>(),
-                Materials = new List<gltf.material.Material>(),
-                Meshes = new List<gltf.mesh.Mesh>(),
-                Nodes = new List<gltf.node.Node>(),
-                Samplers = new List<gltf.material.Sampler>(),
-                Scenes = new List<gltf.scene.Scene>(),
-                Scene = new gltf.ObjectID(0),
-                Skins = new List<gltf.node.Skin>(),
-                Textures = new List<gltf.material.Texture>(),
+                Images = new List<runtime.gltf.buffer.Image>(),
+                Materials = new List<runtime.gltf.material.Material>(),
+                Meshes = new List<runtime.gltf.mesh.Mesh>(),
+                Nodes = new List<runtime.gltf.node.Node>(),
+                Samplers = new List<runtime.gltf.material.Sampler>(),
+                Scenes = new List<runtime.gltf.scene.Scene>(),
+                Scene = new runtime.gltf.ObjectID(0),
+                Skins = new List<runtime.gltf.node.Skin>(),
+                Textures = new List<runtime.gltf.material.Texture>(),
             };
-            var exporter = new gltf.exporter.Exporter();
+            var exporter = new runtime.gltf.exporter.Exporter();
             var logger = new UnityConsoleLogger();
             var extensionsUsed = new HashSet<string>();
             var materialExporter = new GltfMaterialExporter(root, exporter, extensionsUsed);
@@ -340,9 +342,9 @@ namespace com.github.hkrn
             {
                 AlphaMode = overrides.AlphaMode.GetValueOrDefault(GltfMaterialExporter.GetAlphaMode(originalMaterial, originalMaterial.shader.name)) switch
                 {
-                    gltf.material.AlphaMode.Mask => VRM10.MToon10.MToon10AlphaMode.Cutout,
-                    gltf.material.AlphaMode.Blend => VRM10.MToon10.MToon10AlphaMode.Transparent,
-                    gltf.material.AlphaMode.Opaque => VRM10.MToon10.MToon10AlphaMode.Opaque,
+                    runtime.gltf.material.AlphaMode.Mask => VRM10.MToon10.MToon10AlphaMode.Cutout,
+                    runtime.gltf.material.AlphaMode.Blend => VRM10.MToon10.MToon10AlphaMode.Transparent,
+                    runtime.gltf.material.AlphaMode.Opaque => VRM10.MToon10.MToon10AlphaMode.Opaque,
                 },
                 AlphaCutoff = overrides.AlphaCutoff.GetValueOrDefault(originalMaterial.GetFloatOrDefault(PropertyCutoff, 0.0f)),
                 DoubleSidedMode =
@@ -375,9 +377,9 @@ namespace com.github.hkrn
                 ParametricRimLiftFactor = mtoon.ParametricRimLiftFactor,
                 OutlineWidthMode = mtoon.OutlineWidthMode switch
                 {
-                    vrm.mtoon.OutlineWidthMode.None => VRM10.MToon10.MToon10OutlineMode.None,
-                    vrm.mtoon.OutlineWidthMode.ScreenCoordinates => VRM10.MToon10.MToon10OutlineMode.Screen,
-                    vrm.mtoon.OutlineWidthMode.WorldCoordinates => VRM10.MToon10.MToon10OutlineMode.World,
+                    runtime.vrm.mtoon.OutlineWidthMode.None => VRM10.MToon10.MToon10OutlineMode.None,
+                    runtime.vrm.mtoon.OutlineWidthMode.ScreenCoordinates => VRM10.MToon10.MToon10OutlineMode.Screen,
+                    runtime.vrm.mtoon.OutlineWidthMode.WorldCoordinates => VRM10.MToon10.MToon10OutlineMode.World,
                     _ => throw new ArgumentOutOfRangeException()
                 },
                 OutlineWidthFactor = mtoon.OutlineWidthFactor,
@@ -420,9 +422,9 @@ namespace com.github.hkrn
             {
                 AlphaMode = overrides.AlphaMode switch
                 {
-                    gltf.material.AlphaMode.Blend => GLTF.Schema.AlphaMode.BLEND,
-                    gltf.material.AlphaMode.Mask => GLTF.Schema.AlphaMode.MASK,
-                    gltf.material.AlphaMode.Opaque => GLTF.Schema.AlphaMode.OPAQUE,
+                    runtime.gltf.material.AlphaMode.Blend => GLTF.Schema.AlphaMode.BLEND,
+                    runtime.gltf.material.AlphaMode.Mask => GLTF.Schema.AlphaMode.MASK,
+                    runtime.gltf.material.AlphaMode.Opaque => GLTF.Schema.AlphaMode.OPAQUE,
                     _ => throw new ArgumentOutOfRangeException()
                 },
                 AlphaCutoff = overrides.AlphaCutoff.GetValueOrDefault(0.5f),

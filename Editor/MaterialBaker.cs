@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 #nullable enable
+using com.github.hkrn.nve.runtime;
 using UnityEditor;
 using UnityEngine;
 using nadena.dev.ndmf;
@@ -11,7 +12,7 @@ using lilToon;
 #endif // NVE_HAS_LILTOON
 
 // ReSharper disable once CheckNamespace
-namespace com.github.hkrn
+namespace com.github.hkrn.nve.editor
 {
 #if NVE_HAS_LILTOON
     // Based on lilMaterialBaker

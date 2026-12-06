@@ -8,11 +8,13 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
+using com.github.hkrn.nve.runtime;
 using nadena.dev.ndmf;
 using Newtonsoft.Json.Linq;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Animations;
+using ILogger = com.github.hkrn.nve.runtime.ILogger;
 
 #if NVE_HAS_VRCHAT_AVATAR_SDK
 using VRC.Dynamics;
@@ -23,7 +25,7 @@ using Quaternion = System.Numerics.Quaternion;
 using Vector4 = System.Numerics.Vector4;
 
 // ReSharper disable once CheckNamespace
-namespace com.github.hkrn
+namespace com.github.hkrn.nve.editor
 {
     internal sealed class NdmfVrmExporter : IDisposable
     {
@@ -62,7 +64,7 @@ namespace com.github.hkrn
         public sealed class MToonTexture
         {
             public Texture? MainTexture { get; set; }
-            public gltf.material.TextureInfo? MainTextureInfo { get; set; }
+            public runtime.gltf.material.TextureInfo? MainTextureInfo { get; set; }
         }
 
         internal sealed class MaterialVariantMapping
@@ -156,37 +158,37 @@ namespace com.github.hkrn
             _gameObject = gameObject;
             _assetSaver = assetSaver;
             _logger = logger;
-            _materialIDs = new Dictionary<Material, gltf.ObjectID>();
+            _materialIDs = new Dictionary<Material, runtime.gltf.ObjectID>();
             _materialMToonTextures = new Dictionary<Material, MToonTexture>();
-            _transformNodeIDs = new Dictionary<Transform, gltf.ObjectID>();
+            _transformNodeIDs = new Dictionary<Transform, runtime.gltf.ObjectID>();
             _transformNodeNames = new HashSet<string>();
             _materialVariants = materialVariants;
-            _exporter = new gltf.exporter.Exporter();
-            _root = new gltf.Root
+            _exporter = new runtime.gltf.exporter.Exporter();
+            _root = new runtime.gltf.Root
             {
-                Accessors = new List<gltf.accessor.Accessor>(),
-                Asset = new gltf.asset.Asset
+                Accessors = new List<runtime.gltf.accessor.Accessor>(),
+                Asset = new runtime.gltf.asset.Asset
                 {
                     Version = "2.0",
                     Generator = $"{packageJson.DisplayName} {packageJson.Version}",
                 },
-                Buffers = new List<gltf.buffer.Buffer>(),
-                BufferViews = new List<gltf.buffer.BufferView>(),
+                Buffers = new List<runtime.gltf.buffer.Buffer>(),
+                BufferViews = new List<runtime.gltf.buffer.BufferView>(),
                 Extensions = new Dictionary<string, JToken>(),
                 ExtensionsUsed = new List<string>(),
-                Images = new List<gltf.buffer.Image>(),
-                Materials = new List<gltf.material.Material>(),
-                Meshes = new List<gltf.mesh.Mesh>(),
-                Nodes = new List<gltf.node.Node>(),
-                Samplers = new List<gltf.material.Sampler>(),
-                Scenes = new List<gltf.scene.Scene>(),
-                Scene = new gltf.ObjectID(0),
-                Skins = new List<gltf.node.Skin>(),
-                Textures = new List<gltf.material.Texture>(),
+                Images = new List<runtime.gltf.buffer.Image>(),
+                Materials = new List<runtime.gltf.material.Material>(),
+                Meshes = new List<runtime.gltf.mesh.Mesh>(),
+                Nodes = new List<runtime.gltf.node.Node>(),
+                Samplers = new List<runtime.gltf.material.Sampler>(),
+                Scenes = new List<runtime.gltf.scene.Scene>(),
+                Scene = new runtime.gltf.ObjectID(0),
+                Skins = new List<runtime.gltf.node.Skin>(),
+                Textures = new List<runtime.gltf.material.Texture>(),
             };
-            _root.Scenes.Add(new gltf.scene.Scene()
+            _root.Scenes.Add(new runtime.gltf.scene.Scene()
             {
-                Nodes = new List<gltf.ObjectID> { new(0) },
+                Nodes = new List<runtime.gltf.ObjectID> { new(0) },
             });
             _extensionsUsed = new SortedSet<string>(StringComparer.Ordinal);
             _materialExporter = new GltfMaterialExporter(_root, _exporter, _extensionsUsed);
@@ -203,16 +205,16 @@ namespace com.github.hkrn
             var translation = System.Numerics.Vector3.Zero;
             var rotation = Quaternion.Identity;
             var scale = rootTransform.localScale.ToVector3();
-            var rootNode = new gltf.node.Node
+            var rootNode = new runtime.gltf.node.Node
             {
-                Name = new gltf.UnicodeString(AssetPathUtils.TrimCloneSuffix(rootTransform.name)),
-                Children = new List<gltf.ObjectID>(),
+                Name = new runtime.gltf.UnicodeString(AssetPathUtils.TrimCloneSuffix(rootTransform.name)),
+                Children = new List<runtime.gltf.ObjectID>(),
                 Translation = translation,
                 Rotation = rotation,
                 Scale = scale,
             };
             var nodes = _root.Nodes!;
-            var nodeID = new gltf.ObjectID((uint)nodes.Count);
+            var nodeID = new runtime.gltf.ObjectID((uint)nodes.Count);
             _transformNodeIDs.Add(rootTransform, nodeID);
             _transformNodeNames.Add(rootTransform.name);
             nodes.Add(rootNode);
@@ -248,13 +250,13 @@ namespace com.github.hkrn
                 ExportAllVrmExtensions();
             }
 
-            _root.Buffers!.Add(new gltf.buffer.Buffer
+            _root.Buffers!.Add(new runtime.gltf.buffer.Buffer
             {
                 ByteLength = _exporter.Length,
             });
             _root.ExtensionsUsed = _extensionsUsed.ToList();
             _root.Normalize();
-            var json = gltf.Document.SaveAsString(_root);
+            var json = runtime.gltf.Document.SaveAsString(_root);
             _exporter.Export(json, stream);
             return json;
         }
@@ -323,16 +325,16 @@ namespace com.github.hkrn
                 var translation = child.localPosition.ToVector3WithCoordinateSpace();
                 var rotation = child.localRotation.ToQuaternionWithCoordinateSpace();
                 var scale = child.localScale.ToVector3();
-                var node = new gltf.node.Node
+                var node = new runtime.gltf.node.Node
                 {
-                    Name = new gltf.UnicodeString(nodeName),
-                    Children = new List<gltf.ObjectID>(),
+                    Name = new runtime.gltf.UnicodeString(nodeName),
+                    Children = new List<runtime.gltf.ObjectID>(),
                     Translation = translation,
                     Rotation = rotation,
                     Scale = scale,
                 };
                 var nodes = _root.Nodes!;
-                var nodeID = new gltf.ObjectID((uint)nodes.Count);
+                var nodeID = new runtime.gltf.ObjectID((uint)nodes.Count);
                 nodes.Add(node);
                 _transformNodeIDs.Add(child, nodeID);
                 _transformNodeNames.Add(nodeName);
@@ -369,18 +371,18 @@ namespace com.github.hkrn
 
         private void ConvertAllMaterialVariants(NdmfVrmExporterComponent component)
         {
-            var materialVariants = new gltf.extensions.KhrMaterialsVariants();
+            var materialVariants = new runtime.gltf.extensions.KhrMaterialsVariants();
             var variantIndex = 0u;
             foreach (var variant in _materialVariants)
             {
-                materialVariants.Variants.Add(new gltf.extensions.KhrMaterialsVariantsItem
+                materialVariants.Variants.Add(new runtime.gltf.extensions.KhrMaterialsVariantsItem
                 {
-                    Name = new gltf.UnicodeString(variant.Name ?? $"Variant{variantIndex}")
+                    Name = new runtime.gltf.UnicodeString(variant.Name ?? $"Variant{variantIndex}")
                 });
             }
 
             var allMeshMaterialMappings =
-                new Dictionary<(gltf.ObjectID, int), gltf.extensions.KhrMaterialsVariantsPrimitive>();
+                new Dictionary<(runtime.gltf.ObjectID, int), runtime.gltf.extensions.KhrMaterialsVariantsPrimitive>();
             variantIndex = 0u;
             foreach (var variant in _materialVariants)
             {
@@ -415,7 +417,7 @@ namespace com.github.hkrn
                             break;
                         }
 
-                        gltf.ObjectID materialID;
+                        runtime.gltf.ObjectID materialID;
                         if (material)
                         {
                             if (!_materialIDs.TryGetValue(material, out materialID))
@@ -425,7 +427,7 @@ namespace com.github.hkrn
                         }
                         else
                         {
-                            materialID = primitives[primitiveIndex].Material ?? gltf.ObjectID.Null;
+                            materialID = primitives[primitiveIndex].Material ?? runtime.gltf.ObjectID.Null;
                         }
 
                         if (allMeshMaterialMappings.TryGetValue((meshID, primitiveIndex), out var materialMappings))
@@ -434,28 +436,28 @@ namespace com.github.hkrn
                                 materialMappings.Mappings.FirstOrDefault(item => item.Material.Equals(materialID));
                             if (foundMaterialMapping != null)
                             {
-                                foundMaterialMapping.Variants.Add(new gltf.ObjectID(variantIndex));
+                                foundMaterialMapping.Variants.Add(new runtime.gltf.ObjectID(variantIndex));
                             }
                             else
                             {
-                                materialMappings.Mappings.Add(new gltf.extensions.KhrMaterialsVariantsPrimitiveMapping
+                                materialMappings.Mappings.Add(new runtime.gltf.extensions.KhrMaterialsVariantsPrimitiveMapping
                                 {
                                     Material = materialID,
-                                    Variants = new List<gltf.ObjectID> { new(variantIndex) },
+                                    Variants = new List<runtime.gltf.ObjectID> { new(variantIndex) },
                                 });
                             }
                         }
                         else
                         {
-                            var materialMapping = new gltf.extensions.KhrMaterialsVariantsPrimitiveMapping
+                            var materialMapping = new runtime.gltf.extensions.KhrMaterialsVariantsPrimitiveMapping
                             {
                                 Material = materialID,
-                                Variants = new List<gltf.ObjectID> { new(variantIndex) },
+                                Variants = new List<runtime.gltf.ObjectID> { new(variantIndex) },
                             };
                             allMeshMaterialMappings.Add((meshID, primitiveIndex),
-                                new gltf.extensions.KhrMaterialsVariantsPrimitive
+                                new runtime.gltf.extensions.KhrMaterialsVariantsPrimitive
                                 {
-                                    Mappings = new List<gltf.extensions.KhrMaterialsVariantsPrimitiveMapping>
+                                    Mappings = new List<runtime.gltf.extensions.KhrMaterialsVariantsPrimitiveMapping>
                                         { materialMapping }
                                 });
                         }
@@ -474,16 +476,16 @@ namespace com.github.hkrn
                 return;
             }
 
-            _root.Extensions!.Add(gltf.extensions.KhrMaterialsVariants.Name,
-                gltf.Document.SaveAsNode(materialVariants));
-            _extensionsUsed.Add(gltf.extensions.KhrMaterialsVariants.Name);
+            _root.Extensions!.Add(runtime.gltf.extensions.KhrMaterialsVariants.Name,
+                runtime.gltf.Document.SaveAsNode(materialVariants));
+            _extensionsUsed.Add(runtime.gltf.extensions.KhrMaterialsVariants.Name);
             foreach (var ((meshID, primitiveIndex), variantPrimitive) in allMeshMaterialMappings)
             {
                 var mesh = _root.Meshes![(int)meshID.ID];
                 var primitive = mesh.Primitives![primitiveIndex];
                 primitive.Extensions ??= new Dictionary<string, JToken>();
-                primitive.Extensions.Add(gltf.extensions.KhrMaterialsVariants.Name,
-                    gltf.Document.SaveAsNode(variantPrimitive));
+                primitive.Extensions.Add(runtime.gltf.extensions.KhrMaterialsVariants.Name,
+                    runtime.gltf.Document.SaveAsNode(variantPrimitive));
             }
         }
 
@@ -508,7 +510,7 @@ namespace com.github.hkrn
 
         private void ExportAllVrmExtensions()
         {
-            var allMorphTargets = new Dictionary<string, (gltf.ObjectID, int)>();
+            var allMorphTargets = new Dictionary<string, (runtime.gltf.ObjectID, int)>();
             foreach (var (_, nodeID) in _transformNodeIDs)
             {
                 var node = _root.Nodes![(int)nodeID.ID];
@@ -534,7 +536,7 @@ namespace com.github.hkrn
 
             var vrmExporter =
                 new VrmRootExporter(_gameObject, _assetSaver, _logger, _transformNodeIDs, allMorphTargets, _extensionsUsed);
-            var thumbnailImage = gltf.ObjectID.Null;
+            var thumbnailImage = runtime.gltf.ObjectID.Null;
             var component = _gameObject.GetComponent<NdmfVrmExporterComponent>();
             if (component.thumbnail)
             {
@@ -554,19 +556,19 @@ namespace com.github.hkrn
                 _root.Asset.Copyright = component.copyrightInformation;
             }
 
-            _root.Extensions!.Add(VrmcVrm, vrm.Document.SaveAsNode(vrmExporter.ExportCore(thumbnailImage)));
-            _root.Extensions!.Add(VrmcSpringBone, vrm.Document.SaveAsNode(vrmExporter.ExportSpringBone()));
+            _root.Extensions!.Add(VrmcVrm, runtime.vrm.Document.SaveAsNode(vrmExporter.ExportCore(thumbnailImage)));
+            _root.Extensions!.Add(VrmcSpringBone, runtime.vrm.Document.SaveAsNode(vrmExporter.ExportSpringBone()));
             _extensionsUsed.Add(VrmcVrm);
             _extensionsUsed.Add(VrmcSpringBone);
 
-            var immobileNodeID = gltf.ObjectID.Null;
+            var immobileNodeID = runtime.gltf.ObjectID.Null;
             if (HasEmptySourceConstraint())
             {
-                immobileNodeID = new gltf.ObjectID((uint)_root.Nodes!.Count);
+                immobileNodeID = new runtime.gltf.ObjectID((uint)_root.Nodes!.Count);
                 var name = AssetPathUtils.TrimCloneSuffix(_gameObject.name);
-                _root.Nodes!.Add(new gltf.node.Node
+                _root.Nodes!.Add(new runtime.gltf.node.Node
                 {
-                    Name = new gltf.UnicodeString($"{name}_Constraint_ImmobileConstraintRootNode")
+                    Name = new runtime.gltf.UnicodeString($"{name}_Constraint_ImmobileConstraintRootNode")
                 });
                 _root.Nodes.First().Children!.Add(immobileNodeID);
             }
@@ -617,7 +619,7 @@ namespace com.github.hkrn
                 if (constraint == null)
                     continue;
                 node.Extensions ??= new Dictionary<string, JToken>();
-                node.Extensions.Add(VrmcNodeConstraint, vrm.Document.SaveAsNode(constraint));
+                node.Extensions.Add(VrmcNodeConstraint, runtime.vrm.Document.SaveAsNode(constraint));
                 _extensionsUsed.Add(VrmcNodeConstraint);
             }
 
@@ -635,9 +637,9 @@ namespace com.github.hkrn
                 {
                     var mtoon = vrmExporter.ExportMToon(material, mToonTexture, _materialExporter);
                     gltfMaterial.Extensions ??= new Dictionary<string, JToken>();
-                    gltfMaterial.Extensions.Add(gltf.extensions.KhrMaterialsUnlit.Name, new JObject());
-                    gltfMaterial.Extensions.Add(VrmcMaterialsMtoon, vrm.Document.SaveAsNode(mtoon));
-                    _extensionsUsed.Add(gltf.extensions.KhrMaterialsUnlit.Name);
+                    gltfMaterial.Extensions.Add(runtime.gltf.extensions.KhrMaterialsUnlit.Name, new JObject());
+                    gltfMaterial.Extensions.Add(VrmcMaterialsMtoon, runtime.vrm.Document.SaveAsNode(mtoon));
+                    _extensionsUsed.Add(runtime.gltf.extensions.KhrMaterialsUnlit.Name);
                     _extensionsUsed.Add(VrmcMaterialsMtoon);
                 }
 
@@ -654,7 +656,7 @@ namespace com.github.hkrn
             Directory.CreateDirectory(basePath);
             foreach (var texture in _root.Textures!)
             {
-                var textureID = new gltf.ObjectID((uint)textureIndex);
+                var textureID = new runtime.gltf.ObjectID((uint)textureIndex);
                 if (!_materialExporter.TextureMetadata.TryGetValue(textureID, out var metadata))
                 {
                     continue;
@@ -687,12 +689,12 @@ namespace com.github.hkrn
 
                         var sourceID = _exporter.CreateTextureSource(_root, outputData, texture.Name, "image/ktx2");
                         texture.Extensions ??= new Dictionary<string, JToken>();
-                        texture.Extensions.Add(gltf.extensions.KhrTextureBasisu.Name, gltf.Document.SaveAsNode(
-                            new gltf.extensions.KhrTextureBasisu
+                        texture.Extensions.Add(runtime.gltf.extensions.KhrTextureBasisu.Name, runtime.gltf.Document.SaveAsNode(
+                            new runtime.gltf.extensions.KhrTextureBasisu
                             {
                                 Source = sourceID,
                             }));
-                        _extensionsUsed.Add(gltf.extensions.KhrTextureBasisu.Name);
+                        _extensionsUsed.Add(runtime.gltf.extensions.KhrTextureBasisu.Name);
                     }
                     catch (Exception e)
                     {
@@ -859,18 +861,18 @@ namespace com.github.hkrn
 
         private void RetrieveMesh(Mesh mesh, Material[] materials, Material fallbackMaterial,
             NdmfVrmExporterComponent component, Transform parentTransform, SkinnedMeshRenderer? smr,
-            ref gltf.node.Node node)
+            ref runtime.gltf.node.Node node)
         {
             using var _ = new ScopedProfile($"{nameof(RetrieveMesh)}({mesh.name})", _logger);
             System.Numerics.Vector3[] positions, normals;
-            gltf.exporter.JointUnit[] jointUnits;
+            runtime.gltf.exporter.JointUnit[] jointUnits;
             Vector4[] weights;
             if (smr)
             {
                 var resolver = new BoneResolver(parentTransform, smr);
                 var boneWeights = smr.sharedMesh.boneWeights;
                 var index = 0;
-                jointUnits = new gltf.exporter.JointUnit[boneWeights.Length];
+                jointUnits = new runtime.gltf.exporter.JointUnit[boneWeights.Length];
                 weights = new Vector4[boneWeights.Length];
                 foreach (var item in boneWeights)
                 {
@@ -878,7 +880,7 @@ namespace com.github.hkrn
                     var (b1, w1) = resolver.Resolve(item.boneIndex1, item.weight1);
                     var (b2, w2) = resolver.Resolve(item.boneIndex2, item.weight2);
                     var (b3, w3) = resolver.Resolve(item.boneIndex3, item.weight3);
-                    var jointUnit = new gltf.exporter.JointUnit
+                    var jointUnit = new runtime.gltf.exporter.JointUnit
                     {
                         X = b0,
                         Y = b1,
@@ -900,11 +902,11 @@ namespace com.github.hkrn
                     index++;
                 }
 
-                var skinID = new gltf.ObjectID((uint)_root.Skins!.Count);
+                var skinID = new runtime.gltf.ObjectID((uint)_root.Skins!.Count);
                 var joints = resolver.UniqueTransforms.Select(bone => _transformNodeIDs[bone]).ToList();
                 var inverseBindMatricesAccessor =
                     _exporter.CreateMatrix4Accessor(_root, $"{smr.name}_IBM", resolver.InverseBindMatrices.ToArray());
-                _root.Skins.Add(new gltf.node.Skin
+                _root.Skins.Add(new runtime.gltf.node.Skin
                 {
                     InverseBindMatrices = inverseBindMatricesAccessor,
                     Joints = joints,
@@ -915,13 +917,13 @@ namespace com.github.hkrn
             {
                 positions = mesh.vertices.Select(item => item.ToVector3WithCoordinateSpace()).ToArray();
                 normals = mesh.normals.Select(item => item.normalized.ToVector3WithCoordinateSpace()).ToArray();
-                jointUnits = Array.Empty<gltf.exporter.JointUnit>();
+                jointUnits = Array.Empty<runtime.gltf.exporter.JointUnit>();
                 weights = Array.Empty<Vector4>();
             }
 
-            var meshUnit = new gltf.exporter.MeshUnit
+            var meshUnit = new runtime.gltf.exporter.MeshUnit
             {
-                Name = new gltf.UnicodeString(AssetPathUtils.TrimCloneSuffix(mesh.name)),
+                Name = new runtime.gltf.UnicodeString(AssetPathUtils.TrimCloneSuffix(mesh.name)),
                 Positions = positions,
                 Normals = normals,
                 Colors = component.enableVertexColorOutput
@@ -967,10 +969,10 @@ namespace com.github.hkrn
 
                 var primitiveMode = subMesh.topology switch
                 {
-                    MeshTopology.Lines => gltf.mesh.PrimitiveMode.Lines,
-                    MeshTopology.LineStrip => gltf.mesh.PrimitiveMode.LineStrip,
-                    MeshTopology.Points => gltf.mesh.PrimitiveMode.Point,
-                    MeshTopology.Triangles => gltf.mesh.PrimitiveMode.Triangles,
+                    MeshTopology.Lines => runtime.gltf.mesh.PrimitiveMode.Lines,
+                    MeshTopology.LineStrip => runtime.gltf.mesh.PrimitiveMode.LineStrip,
+                    MeshTopology.Points => runtime.gltf.mesh.PrimitiveMode.Point,
+                    MeshTopology.Triangles => runtime.gltf.mesh.PrimitiveMode.Triangles,
                     _ => throw new ArgumentOutOfRangeException(),
                 };
                 var subMeshMaterial = i < numMaterials ? materials[i] : fallbackMaterial;
@@ -1000,7 +1002,7 @@ namespace com.github.hkrn
                     }
                 }
 
-                var primitiveUnit = new gltf.exporter.PrimitiveUnit
+                var primitiveUnit = new runtime.gltf.exporter.PrimitiveUnit
                 {
                     Indices = newIndices.ToArray(),
                     Material = materialID,
@@ -1016,7 +1018,7 @@ namespace com.github.hkrn
             {
                 var name = mesh.GetBlendShapeName(i);
                 mesh.GetBlendShapeFrameVertices(i, 0, blendShapeVertices, blendShapeNormals, null);
-                meshUnit.MorphTargets.Add(new gltf.exporter.MorphTarget
+                meshUnit.MorphTargets.Add(new runtime.gltf.exporter.MorphTarget
                 {
                     Name = name,
                     Positions = blendShapeVertices.Select(item => item.ToVector3WithCoordinateSpace()).ToArray(),
@@ -1035,7 +1037,7 @@ namespace com.github.hkrn
             }
         }
 
-        private gltf.ObjectID ConvertMaterial(Material subMeshMaterial, NdmfVrmExporterComponent component,
+        private runtime.gltf.ObjectID ConvertMaterial(Material subMeshMaterial, NdmfVrmExporterComponent component,
             out bool isShaderLiltoon)
         {
             var shaderName = subMeshMaterial.shader.name;
@@ -1047,7 +1049,7 @@ namespace com.github.hkrn
                 return materialID;
             }
 
-            materialID = new gltf.ObjectID((uint)_root.Materials!.Count);
+            materialID = new runtime.gltf.ObjectID((uint)_root.Materials!.Count);
             var config = GltfMaterialExporter.CreateExportOverrides(_assetSaver, subMeshMaterial, component,
                 shaderName, ref isShaderLiltoon);
             var material = _materialExporter.Export(subMeshMaterial, config, _logger);
@@ -1080,7 +1082,7 @@ namespace com.github.hkrn
             return materialID;
         }
 
-        private void WrapMToonMaterial(Material subMeshMaterial, gltf.material.Material material)
+        private void WrapMToonMaterial(Material subMeshMaterial, runtime.gltf.material.Material material)
         {
             // Parameters from `vrmc_materials_mtoon.shader`
             // https://github.com/vrm-c/UniVRM/blob/9b129cf788a00232b62cc7227e732a39158ea883/Packages/VRM10/MToon10/Shaders/vrmc_materials_mtoon.shader
@@ -1090,12 +1092,12 @@ namespace com.github.hkrn
                     ColorSpace.Gamma, false, _logger)
                 : null;
             var shadingShiftTextureInner = subMeshMaterial.GetTexture(Shader.PropertyToID("_ShadingShiftTex"));
-            vrm.mtoon.ShadingShiftTexture? shadingShiftTexture = null;
+            runtime.vrm.mtoon.ShadingShiftTexture? shadingShiftTexture = null;
             if (shadingShiftTextureInner)
             {
                 var info = _materialExporter.ExportTextureInfoMToon(subMeshMaterial, shadingShiftTextureInner,
                     ColorSpace.Linear, false, _logger)!;
-                shadingShiftTexture = new vrm.mtoon.ShadingShiftTexture
+                shadingShiftTexture = new runtime.vrm.mtoon.ShadingShiftTexture
                 {
                     Index = info.Index,
                     Scale = 1.0f,
@@ -1124,7 +1126,7 @@ namespace com.github.hkrn
                 ? _materialExporter.ExportTextureInfoMToon(subMeshMaterial, uvAnimationMaskTextureInner,
                     ColorSpace.Linear, false, _logger)
                 : null;
-            var mtoon = new vrm.mtoon.MToon
+            var mtoon = new runtime.vrm.mtoon.MToon
             {
                 TransparentWithZWrite = subMeshMaterial.GetInt(Shader.PropertyToID("_TransparentWithZWrite")) != 0,
                 RenderQueueOffsetNumber = subMeshMaterial.GetInt(Shader.PropertyToID("_RenderQueueOffset")),
@@ -1143,7 +1145,7 @@ namespace com.github.hkrn
                 ParametricRimLiftFactor = subMeshMaterial.GetFloat(Shader.PropertyToID("_RimLift")),
                 OutlineWidthFactor = subMeshMaterial.GetFloat(Shader.PropertyToID("_OutlineWidth")),
                 OutlineWidthMode =
-                    (vrm.mtoon.OutlineWidthMode)subMeshMaterial.GetInt(Shader.PropertyToID("_OutlineWidthMode")),
+                    (runtime.vrm.mtoon.OutlineWidthMode)subMeshMaterial.GetInt(Shader.PropertyToID("_OutlineWidthMode")),
                 OutlineColorFactor = subMeshMaterial.GetColor(Shader.PropertyToID("_OutlineColor")).ToVector3(),
                 OutlineWidthMultiplyTexture = outlineWidthMultiplyTexture,
                 UVAnimationMaskTexture = uvAnimationMaskTexture,
@@ -1155,20 +1157,20 @@ namespace com.github.hkrn
                     subMeshMaterial.GetFloat(Shader.PropertyToID("_UvAnimRotationSpeed")),
             };
             material.Extensions ??= new Dictionary<string, JToken>();
-            material.Extensions.Add(gltf.extensions.KhrMaterialsUnlit.Name, new JObject());
-            material.Extensions.Add(VrmcMaterialsMtoon, vrm.Document.SaveAsNode(mtoon));
-            _extensionsUsed.Add(gltf.extensions.KhrMaterialsUnlit.Name);
+            material.Extensions.Add(runtime.gltf.extensions.KhrMaterialsUnlit.Name, new JObject());
+            material.Extensions.Add(VrmcMaterialsMtoon, runtime.vrm.Document.SaveAsNode(mtoon));
+            _extensionsUsed.Add(runtime.gltf.extensions.KhrMaterialsUnlit.Name);
             _extensionsUsed.Add(VrmcMaterialsMtoon);
         }
 
         private readonly GameObject _gameObject;
         private readonly IAssetSaver _assetSaver;
         private readonly ILogger _logger;
-        private readonly gltf.exporter.Exporter _exporter;
-        private readonly gltf.Root _root;
-        private readonly IDictionary<Material, gltf.ObjectID> _materialIDs;
+        private readonly runtime.gltf.exporter.Exporter _exporter;
+        private readonly runtime.gltf.Root _root;
+        private readonly IDictionary<Material, runtime.gltf.ObjectID> _materialIDs;
         private readonly IDictionary<Material, MToonTexture> _materialMToonTextures;
-        private readonly IDictionary<Transform, gltf.ObjectID> _transformNodeIDs;
+        private readonly IDictionary<Transform, runtime.gltf.ObjectID> _transformNodeIDs;
         private readonly ISet<string> _transformNodeNames;
         private readonly ISet<string> _extensionsUsed;
         private readonly IReadOnlyList<MaterialVariant> _materialVariants;

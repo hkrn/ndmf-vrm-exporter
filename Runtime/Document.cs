@@ -30,7 +30,7 @@ namespace System.Runtime.CompilerServices
 /* NET5_0_OR_GREATER */
 
 // ReSharper disable once CheckNamespace
-namespace com.github.hkrn.gltf
+namespace com.github.hkrn.nve.runtime.gltf
 {
     using System.Numerics;
     using IExtensions = IDictionary<string, JToken>;
@@ -2956,7 +2956,7 @@ namespace com.github.hkrn.gltf
     }
 }
 
-namespace com.github.hkrn.vrm.core
+namespace com.github.hkrn.nve.runtime.vrm.core
 {
     using IExtensions = IDictionary<string, JValue>;
 
@@ -3512,7 +3512,7 @@ namespace com.github.hkrn.vrm.core
     }
 }
 
-namespace com.github.hkrn.vrm.sb
+namespace com.github.hkrn.nve.runtime.vrm.sb
 {
     using IExtensions = IDictionary<string, JToken>;
 
@@ -3679,7 +3679,7 @@ namespace com.github.hkrn.vrm.sb
     }
 }
 
-namespace com.github.hkrn.vrm.constraint
+namespace com.github.hkrn.nve.runtime.vrm.constraint
 {
     using IExtensions = IDictionary<string, JToken>;
 
@@ -3727,7 +3727,7 @@ namespace com.github.hkrn.vrm.constraint
     }
 }
 
-namespace com.github.hkrn.vrm.mtoon
+namespace com.github.hkrn.nve.runtime.vrm.mtoon
 {
     using IExtensions = IDictionary<string, JToken>;
 
@@ -3808,7 +3808,7 @@ namespace com.github.hkrn.vrm.mtoon
 }
 
 
-namespace com.github.hkrn.vrm.animation
+namespace com.github.hkrn.nve.runtime.vrm.animation
 {
     using IExtensions = IDictionary<string, JToken>;
 
@@ -3910,7 +3910,7 @@ namespace com.github.hkrn.vrm.animation
     }
 }
 
-namespace com.github.hkrn.vrm
+namespace com.github.hkrn.nve.runtime.vrm
 {
     public static class Document
     {

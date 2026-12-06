@@ -6,6 +6,7 @@
 
 using System;
 using System.IO;
+using com.github.hkrn.nve.runtime;
 using nadena.dev.ndmf;
 using nadena.dev.ndmf.platform;
 using Unity.Pipeline.Commands;
@@ -15,7 +16,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 // ReSharper disable once CheckNamespace
-namespace com.github.hkrn
+namespace com.github.hkrn.nve.editor
 {
     // ReSharper disable once UnusedType.Global
     internal class NdmfVrmExporterCli

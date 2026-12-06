@@ -4,11 +4,12 @@
 #if NVE_HAS_NDMF_PLATFORM_SUPPORT
 using System;
 using System.Collections.Generic;
+using com.github.hkrn.nve.runtime;
 using nadena.dev.ndmf;
 using nadena.dev.ndmf.platform;
 
 // ReSharper disable once CheckNamespace
-namespace com.github.hkrn
+namespace com.github.hkrn.nve.editor
 {
     [NDMFPlatformProvider]
     internal class NdmfVrmExporterPlatform : INDMFPlatformProvider
