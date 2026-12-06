@@ -842,7 +842,9 @@ namespace com.github.hkrn.nve.runtime.gltf
     {
         public sealed class Orthographic : ICloneable
         {
+            // ReSharper disable once IdentifierTypo
             public float Xmag { get; set; }
+            // ReSharper disable once IdentifierTypo
             public float Ymag { get; set; }
             public float Zfar { get; set; }
             public float Znear { get; set; }
@@ -3779,7 +3781,7 @@ namespace com.github.hkrn.nve.runtime.vrm.mtoon
     {
         public string SpecVersion { get; set; } = "1.0";
         public bool TransparentWithZWrite { get; set; }
-        public int RenderQueueOffsetNumber { get; set; } = 0;
+        public int RenderQueueOffsetNumber { get; set; }
         public Vector3 ShadeColorFactor { get; set; } = Vector3.Zero;
         public gltf.material.TextureInfo? ShadeMultiplyTexture { get; set; }
         public float ShadingShiftFactor { get; set; }

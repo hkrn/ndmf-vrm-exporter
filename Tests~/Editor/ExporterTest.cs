@@ -3068,9 +3068,9 @@ namespace com.github.hkrn.nve.tests
                 costumeChangerType.GetField("menuName", bindingAttrPrivate)!.SetValue(costumeChanger, "LI");
                 foreach (var item in materials)
                 {
-                    var costume = System.Activator.CreateInstance(costumeType);
-                    var parametersPerMenu = System.Activator.CreateInstance(parametersPerMenuType);
-                    var materialReplacer = System.Activator.CreateInstance(materialReplacerType);
+                    var costume = Activator.CreateInstance(costumeType);
+                    var parametersPerMenu = Activator.CreateInstance(parametersPerMenuType);
+                    var materialReplacer = Activator.CreateInstance(materialReplacerType);
                     var materialReplacerArray = Array.CreateInstance(materialReplacerType, 1);
                     materialReplacerArray.SetValue(materialReplacer, 0);
                     materialReplacerType.GetField("renderer", bindingAttrPublic)!.SetValue(materialReplacer,
@@ -3085,9 +3085,9 @@ namespace com.github.hkrn.nve.tests
                 }
 
                 {
-                    var costume = System.Activator.CreateInstance(costumeType);
-                    var parametersPerMenu = System.Activator.CreateInstance(parametersPerMenuType);
-                    var materialReplacer = System.Activator.CreateInstance(materialReplacerType);
+                    var costume = Activator.CreateInstance(costumeType);
+                    var parametersPerMenu = Activator.CreateInstance(parametersPerMenuType);
+                    var materialReplacer = Activator.CreateInstance(materialReplacerType);
                     var materialReplacerArray = Array.CreateInstance(materialReplacerType, 1);
                     materialReplacerArray.SetValue(materialReplacer, 0);
                     materialReplacerType.GetField("renderer", bindingAttrPublic)!.SetValue(materialReplacer,
