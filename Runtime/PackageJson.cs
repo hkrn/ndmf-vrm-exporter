@@ -10,8 +10,8 @@ namespace com.github.hkrn
     public sealed class PackageJson
     {
         public const string Name = "com.github.hkrn.ndmf-vrm-exporter";
-        public string DisplayName { get; } = null!;
-        public string Version { get; } = null!;
+        public string DisplayName { get; init; }
+        public string Version { get; init; }
 
         public static PackageJson LoadFromString(string json)
         {

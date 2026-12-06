@@ -13,7 +13,6 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.Animations;
 using UnityEngine.Rendering;
-using Activator = System.Activator;
 
 #if NVE_HAS_VRCHAT_AVATAR_SDK
 using System;
@@ -3066,9 +3065,9 @@ namespace com.github.hkrn
                 costumeChangerType.GetField("menuName", bindingAttrPrivate)!.SetValue(costumeChanger, "LI");
                 foreach (var item in materials)
                 {
-                    var costume = Activator.CreateInstance(costumeType);
-                    var parametersPerMenu = Activator.CreateInstance(parametersPerMenuType);
-                    var materialReplacer = Activator.CreateInstance(materialReplacerType);
+                    var costume = System.Activator.CreateInstance(costumeType);
+                    var parametersPerMenu = System.Activator.CreateInstance(parametersPerMenuType);
+                    var materialReplacer = System.Activator.CreateInstance(materialReplacerType);
                     var materialReplacerArray = Array.CreateInstance(materialReplacerType, 1);
                     materialReplacerArray.SetValue(materialReplacer, 0);
                     materialReplacerType.GetField("renderer", bindingAttrPublic)!.SetValue(materialReplacer,
@@ -3083,9 +3082,9 @@ namespace com.github.hkrn
                 }
 
                 {
-                    var costume = Activator.CreateInstance(costumeType);
-                    var parametersPerMenu = Activator.CreateInstance(parametersPerMenuType);
-                    var materialReplacer = Activator.CreateInstance(materialReplacerType);
+                    var costume = System.Activator.CreateInstance(costumeType);
+                    var parametersPerMenu = System.Activator.CreateInstance(parametersPerMenuType);
+                    var materialReplacer = System.Activator.CreateInstance(materialReplacerType);
                     var materialReplacerArray = Array.CreateInstance(materialReplacerType, 1);
                     materialReplacerArray.SetValue(materialReplacer, 0);
                     materialReplacerType.GetField("renderer", bindingAttrPublic)!.SetValue(materialReplacer,
