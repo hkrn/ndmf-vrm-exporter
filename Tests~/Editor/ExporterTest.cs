@@ -13,7 +13,6 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.Animations;
 using UnityEngine.Rendering;
-using Activator = System.Activator;
 
 #if NVE_HAS_VRCHAT_AVATAR_SDK
 using System;
@@ -274,7 +273,8 @@ namespace com.github.hkrn
                 EnableNormalMap = true,
                 EmissiveStrength = 1,
             };
-            var m = materialExporter.Export(material, overrides);
+            var logger = new UnityConsoleLogger();
+            var m = materialExporter.Export(material, overrides, logger);
             Assert.That(JsonConvert.SerializeObject(m), Is.EqualTo(JsonConvert.SerializeObject(
                 new gltf.material.Material
                 {
@@ -344,7 +344,8 @@ namespace com.github.hkrn
             {
                 CullMode = 1,
             };
-            var m = materialExporter.Export(material, overrides);
+            var logger = new UnityConsoleLogger();
+            var m = materialExporter.Export(material, overrides, logger);
             Assert.That(JsonConvert.SerializeObject(m), Is.EqualTo(JsonConvert.SerializeObject(
                 new gltf.material.Material
                 {
@@ -379,6 +380,7 @@ namespace com.github.hkrn
         {
             var root = CreateRootGameObject();
             var assetSaver = new NullAssetSaver();
+            var logger = new UnityConsoleLogger();
             var nodes = new Dictionary<Transform, gltf.ObjectID>();
             var sourceNode = new GameObject
             {
@@ -399,7 +401,7 @@ namespace com.github.hkrn
             nodes.Add(sourceNodeIgnored.transform, new gltf.ObjectID(43));
             var allMorphTargets = new Dictionary<string, (gltf.ObjectID, int)>();
             var extensionUsed = new HashSet<string>();
-            var exporter = new VrmRootExporter(root, assetSaver, nodes, allMorphTargets, extensionUsed);
+            var exporter = new VrmRootExporter(root, assetSaver, logger, nodes, allMorphTargets, extensionUsed);
             var node = new GameObject
             {
                 transform =
@@ -446,6 +448,7 @@ namespace com.github.hkrn
         {
             var root = CreateRootGameObject();
             var assetSaver = new NullAssetSaver();
+            var logger = new UnityConsoleLogger();
             var nodes = new Dictionary<Transform, gltf.ObjectID>();
             var sourceNode = new GameObject
             {
@@ -466,7 +469,7 @@ namespace com.github.hkrn
             nodes.Add(sourceNodeIgnored.transform, new gltf.ObjectID(43));
             var allMorphTargets = new Dictionary<string, (gltf.ObjectID, int)>();
             var extensionUsed = new HashSet<string>();
-            var exporter = new VrmRootExporter(root, assetSaver, nodes, allMorphTargets, extensionUsed);
+            var exporter = new VrmRootExporter(root, assetSaver, logger, nodes, allMorphTargets, extensionUsed);
             var node = new GameObject
             {
                 transform =
@@ -514,6 +517,7 @@ namespace com.github.hkrn
         {
             var root = CreateRootGameObject();
             var assetSaver = new NullAssetSaver();
+            var logger = new UnityConsoleLogger();
             var nodes = new Dictionary<Transform, gltf.ObjectID>();
             var sourceNode = new GameObject
             {
@@ -534,7 +538,7 @@ namespace com.github.hkrn
             nodes.Add(sourceNodeIgnored.transform, new gltf.ObjectID(43));
             var allMorphTargets = new Dictionary<string, (gltf.ObjectID, int)>();
             var extensionUsed = new HashSet<string>();
-            var exporter = new VrmRootExporter(root, assetSaver, nodes, allMorphTargets, extensionUsed);
+            var exporter = new VrmRootExporter(root, assetSaver, logger, nodes, allMorphTargets, extensionUsed);
             var node = new GameObject
             {
                 transform =
@@ -581,11 +585,12 @@ namespace com.github.hkrn
         {
             var root = CreateRootGameObject();
             var assetSaver = new NullAssetSaver();
+            var logger = new UnityConsoleLogger();
             var nodes = new Dictionary<Transform, gltf.ObjectID>();
             var nodeId = new gltf.ObjectID(42);
             var allMorphTargets = new Dictionary<string, (gltf.ObjectID, int)>();
             var extensionUsed = new HashSet<string>();
-            var exporter = new VrmRootExporter(root, assetSaver, nodes, allMorphTargets, extensionUsed);
+            var exporter = new VrmRootExporter(root, assetSaver, logger, nodes, allMorphTargets, extensionUsed);
             var node = new GameObject
             {
                 transform =
@@ -768,8 +773,9 @@ namespace com.github.hkrn
             };
 
             var assetSaver = new NullAssetSaver();
+            var logger = new UnityConsoleLogger();
             var extensionUsed = new HashSet<string>();
-            var exporter = new VrmRootExporter(root, assetSaver, nodes, allMorphTargets, extensionUsed);
+            var exporter = new VrmRootExporter(root, assetSaver, logger, nodes, allMorphTargets, extensionUsed);
             var core = exporter.ExportCore(thumbnailNodeId);
             Assert.That(core, Is.Not.Null);
             Assert.That(JsonConvert.SerializeObject(core.Humanoid), Is.EqualTo(JsonConvert.SerializeObject(
@@ -1265,6 +1271,7 @@ namespace com.github.hkrn
         {
             var root = CreateRootGameObject();
             var assetSaver = new NullAssetSaver();
+            var logger = new UnityConsoleLogger();
             var nodes = new Dictionary<Transform, gltf.ObjectID>();
             var sourceNode = new GameObject
             {
@@ -1285,7 +1292,7 @@ namespace com.github.hkrn
             nodes.Add(sourceNodeIgnored.transform, new gltf.ObjectID(43));
             var allMorphTargets = new Dictionary<string, (gltf.ObjectID, int)>();
             var extensionUsed = new HashSet<string>();
-            var exporter = new VrmRootExporter(root, assetSaver, nodes, allMorphTargets, extensionUsed);
+            var exporter = new VrmRootExporter(root, assetSaver, logger, nodes, allMorphTargets, extensionUsed);
             var node = new GameObject
             {
                 transform =
@@ -1321,6 +1328,7 @@ namespace com.github.hkrn
         {
             var root = CreateRootGameObject();
             var assetSaver = new NullAssetSaver();
+            var logger = new UnityConsoleLogger();
             var nodes = new Dictionary<Transform, gltf.ObjectID>();
             var sourceNode = new GameObject
             {
@@ -1341,7 +1349,7 @@ namespace com.github.hkrn
             nodes.Add(sourceNodeIgnored.transform, new gltf.ObjectID(43));
             var allMorphTargets = new Dictionary<string, (gltf.ObjectID, int)>();
             var extensionUsed = new HashSet<string>();
-            var exporter = new VrmRootExporter(root, assetSaver, nodes, allMorphTargets, extensionUsed);
+            var exporter = new VrmRootExporter(root, assetSaver, logger, nodes, allMorphTargets, extensionUsed);
             var node = new GameObject
             {
                 transform =
@@ -1380,6 +1388,7 @@ namespace com.github.hkrn
         {
             var root = CreateRootGameObject();
             var assetSaver = new NullAssetSaver();
+            var logger = new UnityConsoleLogger();
             var nodes = new Dictionary<Transform, gltf.ObjectID>();
             var sourceNode = new GameObject
             {
@@ -1400,7 +1409,7 @@ namespace com.github.hkrn
             nodes.Add(sourceNodeIgnored.transform, new gltf.ObjectID(43));
             var allMorphTargets = new Dictionary<string, (gltf.ObjectID, int)>();
             var extensionUsed = new HashSet<string>();
-            var exporter = new VrmRootExporter(root, assetSaver, nodes, allMorphTargets, extensionUsed);
+            var exporter = new VrmRootExporter(root, assetSaver, logger, nodes, allMorphTargets, extensionUsed);
             var node = new GameObject
             {
                 transform =
@@ -1438,11 +1447,12 @@ namespace com.github.hkrn
         {
             var root = CreateRootGameObject();
             var assetSaver = new NullAssetSaver();
+            var logger = new UnityConsoleLogger();
             var nodes = new Dictionary<Transform, gltf.ObjectID>();
             var nodeId = new gltf.ObjectID(42);
             var allMorphTargets = new Dictionary<string, (gltf.ObjectID, int)>();
             var extensionUsed = new HashSet<string>();
-            var exporter = new VrmRootExporter(root, assetSaver, nodes, allMorphTargets, extensionUsed);
+            var exporter = new VrmRootExporter(root, assetSaver, logger, nodes, allMorphTargets, extensionUsed);
             var node = new GameObject
             {
                 transform =
@@ -1473,6 +1483,7 @@ namespace com.github.hkrn
             var root = CreateRootGameObject();
             var component = root.AddComponent<NdmfVrmExporterComponent>();
             var assetSaver = new NullAssetSaver();
+            var logger = new UnityConsoleLogger();
             var nodes = new Dictionary<Transform, gltf.ObjectID>();
             {
                 var invisible = new GameObject
@@ -1500,7 +1511,7 @@ namespace com.github.hkrn
             }
             var allMorphTargets = new Dictionary<string, (gltf.ObjectID, int)>();
             var extensionUsed = new HashSet<string>();
-            var exporter = new VrmRootExporter(root, assetSaver, nodes, allMorphTargets, extensionUsed);
+            var exporter = new VrmRootExporter(root, assetSaver, logger, nodes, allMorphTargets, extensionUsed);
             var sb = exporter.ExportSpringBone();
             Assert.That(sb.Colliders, Is.Null);
             Assert.That(extensionUsed, Is.Empty);
@@ -1512,6 +1523,7 @@ namespace com.github.hkrn
             var root = CreateRootGameObject();
             root.AddComponent<NdmfVrmExporterComponent>();
             var assetSaver = new NullAssetSaver();
+            var logger = new UnityConsoleLogger();
             var nodes = new Dictionary<Transform, gltf.ObjectID>();
             var nodeId = new gltf.ObjectID(42);
             {
@@ -1531,7 +1543,7 @@ namespace com.github.hkrn
             }
             var allMorphTargets = new Dictionary<string, (gltf.ObjectID, int)>();
             var extensionUsed = new HashSet<string>();
-            var exporter = new VrmRootExporter(root, assetSaver, nodes, allMorphTargets, extensionUsed);
+            var exporter = new VrmRootExporter(root, assetSaver, logger, nodes, allMorphTargets, extensionUsed);
             var sb = exporter.ExportSpringBone();
             Assert.That(sb.Colliders, Is.Not.Null);
             Assert.That(JsonConvert.SerializeObject(sb.Colliders), Is.EqualTo(JsonConvert.SerializeObject(
@@ -1560,6 +1572,7 @@ namespace com.github.hkrn
             var root = CreateRootGameObject();
             root.AddComponent<NdmfVrmExporterComponent>();
             var assetSaver = new NullAssetSaver();
+            var logger = new UnityConsoleLogger();
             var nodes = new Dictionary<Transform, gltf.ObjectID>();
             var nodeId = new gltf.ObjectID(42);
             {
@@ -1577,7 +1590,7 @@ namespace com.github.hkrn
             }
             var allMorphTargets = new Dictionary<string, (gltf.ObjectID, int)>();
             var extensionUsed = new HashSet<string>();
-            var exporter = new VrmRootExporter(root, assetSaver, nodes, allMorphTargets, extensionUsed);
+            var exporter = new VrmRootExporter(root, assetSaver, logger, nodes, allMorphTargets, extensionUsed);
             var sb = exporter.ExportSpringBone();
             Assert.That(sb.Colliders, Is.Not.Null);
             Assert.That(JsonConvert.SerializeObject(sb.Colliders), Is.EqualTo(JsonConvert.SerializeObject(
@@ -1605,6 +1618,7 @@ namespace com.github.hkrn
             var root = CreateRootGameObject();
             root.AddComponent<NdmfVrmExporterComponent>();
             var assetSaver = new NullAssetSaver();
+            var logger = new UnityConsoleLogger();
             var nodeId = new gltf.ObjectID(42);
             var nodes = new Dictionary<Transform, gltf.ObjectID>();
             {
@@ -1625,7 +1639,7 @@ namespace com.github.hkrn
             }
             var allMorphTargets = new Dictionary<string, (gltf.ObjectID, int)>();
             var extensionUsed = new HashSet<string>();
-            var exporter = new VrmRootExporter(root, assetSaver, nodes, allMorphTargets, extensionUsed);
+            var exporter = new VrmRootExporter(root, assetSaver, logger, nodes, allMorphTargets, extensionUsed);
             var sb = exporter.ExportSpringBone();
             Assert.That(sb.Colliders, Is.Not.Null);
             Assert.That(JsonConvert.SerializeObject(sb.Colliders), Is.EqualTo(JsonConvert.SerializeObject(
@@ -1672,6 +1686,7 @@ namespace com.github.hkrn
             var root = CreateRootGameObject();
             root.AddComponent<NdmfVrmExporterComponent>();
             var assetSaver = new NullAssetSaver();
+            var logger = new UnityConsoleLogger();
             var nodes = new Dictionary<Transform, gltf.ObjectID>();
             var nodeId = new gltf.ObjectID(42);
             {
@@ -1690,7 +1705,7 @@ namespace com.github.hkrn
             }
             var allMorphTargets = new Dictionary<string, (gltf.ObjectID, int)>();
             var extensionUsed = new HashSet<string>();
-            var exporter = new VrmRootExporter(root, assetSaver, nodes, allMorphTargets, extensionUsed);
+            var exporter = new VrmRootExporter(root, assetSaver, logger, nodes, allMorphTargets, extensionUsed);
             var sb = exporter.ExportSpringBone();
             Assert.That(sb.Colliders, Is.Not.Null);
             Assert.That(JsonConvert.SerializeObject(sb.Colliders), Is.EqualTo(JsonConvert.SerializeObject(
@@ -1734,6 +1749,7 @@ namespace com.github.hkrn
             var root = CreateRootGameObject();
             root.AddComponent<NdmfVrmExporterComponent>();
             var assetSaver = new NullAssetSaver();
+            var logger = new UnityConsoleLogger();
             var nodes = new Dictionary<Transform, gltf.ObjectID>();
             var nodeId = new gltf.ObjectID(42);
             {
@@ -1750,7 +1766,7 @@ namespace com.github.hkrn
             }
             var allMorphTargets = new Dictionary<string, (gltf.ObjectID, int)>();
             var extensionUsed = new HashSet<string>();
-            var exporter = new VrmRootExporter(root, assetSaver, nodes, allMorphTargets, extensionUsed);
+            var exporter = new VrmRootExporter(root, assetSaver, logger, nodes, allMorphTargets, extensionUsed);
             var sb = exporter.ExportSpringBone();
             Assert.That(sb.Colliders, Is.Not.Null);
             Assert.That(JsonConvert.SerializeObject(sb.Colliders), Is.EqualTo(JsonConvert.SerializeObject(
@@ -1793,6 +1809,7 @@ namespace com.github.hkrn
             var root = CreateRootGameObject();
             root.AddComponent<NdmfVrmExporterComponent>();
             var assetSaver = new NullAssetSaver();
+            var logger = new UnityConsoleLogger();
             var nodes = new Dictionary<Transform, gltf.ObjectID>();
             var nodeId = new gltf.ObjectID(42);
             {
@@ -1813,7 +1830,7 @@ namespace com.github.hkrn
             }
             var allMorphTargets = new Dictionary<string, (gltf.ObjectID, int)>();
             var extensionUsed = new HashSet<string>();
-            var exporter = new VrmRootExporter(root, assetSaver, nodes, allMorphTargets, extensionUsed);
+            var exporter = new VrmRootExporter(root, assetSaver, logger, nodes, allMorphTargets, extensionUsed);
             var sb = exporter.ExportSpringBone();
             Assert.That(sb.Springs, Is.Not.Null);
             Assert.That(JsonConvert.SerializeObject(sb.Springs), Is.EqualTo(JsonConvert.SerializeObject(
@@ -1845,6 +1862,7 @@ namespace com.github.hkrn
             var root = CreateRootGameObject();
             root.AddComponent<NdmfVrmExporterComponent>();
             var assetSaver = new NullAssetSaver();
+            var logger = new UnityConsoleLogger();
             var nodes = new Dictionary<Transform, gltf.ObjectID>();
             var nodeId = new gltf.ObjectID(42);
             {
@@ -1883,7 +1901,7 @@ namespace com.github.hkrn
             }
             var allMorphTargets = new Dictionary<string, (gltf.ObjectID, int)>();
             var extensionUsed = new HashSet<string>();
-            var exporter = new VrmRootExporter(root, assetSaver, nodes, allMorphTargets, extensionUsed);
+            var exporter = new VrmRootExporter(root, assetSaver, logger, nodes, allMorphTargets, extensionUsed);
             var sb = exporter.ExportSpringBone();
             Assert.That(sb.Springs, Is.Not.Null);
             Assert.That(JsonConvert.SerializeObject(sb.Springs), Is.EqualTo(JsonConvert.SerializeObject(
@@ -1951,6 +1969,7 @@ namespace com.github.hkrn
             var root = CreateRootGameObject();
             root.AddComponent<NdmfVrmExporterComponent>();
             var assetSaver = new NullAssetSaver();
+            var logger = new UnityConsoleLogger();
             var nodes = new Dictionary<Transform, gltf.ObjectID>();
             var nodeId = new gltf.ObjectID(42);
             {
@@ -2006,7 +2025,7 @@ namespace com.github.hkrn
             }
             var allMorphTargets = new Dictionary<string, (gltf.ObjectID, int)>();
             var extensionUsed = new HashSet<string>();
-            var exporter = new VrmRootExporter(root, assetSaver, nodes, allMorphTargets, extensionUsed);
+            var exporter = new VrmRootExporter(root, assetSaver, logger, nodes, allMorphTargets, extensionUsed);
             var sb = exporter.ExportSpringBone();
             Assert.That(sb.Springs, Is.Not.Null);
             Assert.That(JsonConvert.SerializeObject(sb.Springs), Is.EqualTo(JsonConvert.SerializeObject(
@@ -2073,6 +2092,7 @@ namespace com.github.hkrn
             var root = CreateRootGameObject();
             root.AddComponent<NdmfVrmExporterComponent>();
             var assetSaver = new NullAssetSaver();
+            var logger = new UnityConsoleLogger();
             var nodes = new Dictionary<Transform, gltf.ObjectID>();
             var nodeId = new gltf.ObjectID(42);
             {
@@ -2128,7 +2148,7 @@ namespace com.github.hkrn
             }
             var allMorphTargets = new Dictionary<string, (gltf.ObjectID, int)>();
             var extensionUsed = new HashSet<string>();
-            var exporter = new VrmRootExporter(root, assetSaver, nodes, allMorphTargets, extensionUsed);
+            var exporter = new VrmRootExporter(root, assetSaver, logger, nodes, allMorphTargets, extensionUsed);
             var sb = exporter.ExportSpringBone();
             Assert.That(sb.Springs, Is.Not.Null);
             Assert.That(JsonConvert.SerializeObject(sb.Springs), Is.EqualTo(JsonConvert.SerializeObject(
@@ -2205,10 +2225,11 @@ namespace com.github.hkrn
             var root = CreateRootGameObject();
             root.AddComponent<NdmfVrmExporterComponent>();
             var assetSaver = new NullAssetSaver();
+            var logger = new UnityConsoleLogger();
             var nodes = new Dictionary<Transform, gltf.ObjectID>();
             var allMorphTargets = new Dictionary<string, (gltf.ObjectID, int)>();
             var extensionUsed = new HashSet<string>();
-            var exporter = new VrmRootExporter(root, assetSaver, nodes, allMorphTargets, extensionUsed);
+            var exporter = new VrmRootExporter(root, assetSaver, logger, nodes, allMorphTargets, extensionUsed);
             var material = new Material(Shader.Find("Hidden/lilToonTransparent"));
             var mtoonTexture = new NdmfVrmExporter.MToonTexture();
             var gltfRoot = NewEmptyGltfRoot();
@@ -2232,10 +2253,11 @@ namespace com.github.hkrn
             var component = root.AddComponent<NdmfVrmExporterComponent>();
             component.enableMToonRimLight = true;
             var assetSaver = new NullAssetSaver();
+            var logger = new UnityConsoleLogger();
             var nodes = new Dictionary<Transform, gltf.ObjectID>();
             var allMorphTargets = new Dictionary<string, (gltf.ObjectID, int)>();
             var extensionUsed = new HashSet<string>();
-            var exporter = new VrmRootExporter(root, assetSaver, nodes, allMorphTargets, extensionUsed);
+            var exporter = new VrmRootExporter(root, assetSaver, logger, nodes, allMorphTargets, extensionUsed);
             var material = new Material(Shader.Find("Hidden/lilToonOutline"));
             material.SetFloat($"_UseShadow", 1);
             material.SetFloat($"_ShadowBorder", 0.5f);
@@ -2278,10 +2300,11 @@ namespace com.github.hkrn
             var component = root.AddComponent<NdmfVrmExporterComponent>();
             component.enableMToonRimLight = true;
             var assetSaver = new NullAssetSaver();
+            var logger = new UnityConsoleLogger();
             var nodes = new Dictionary<Transform, gltf.ObjectID>();
             var allMorphTargets = new Dictionary<string, (gltf.ObjectID, int)>();
             var extensionUsed = new HashSet<string>();
-            var exporter = new VrmRootExporter(root, assetSaver, nodes, allMorphTargets, extensionUsed);
+            var exporter = new VrmRootExporter(root, assetSaver, logger, nodes, allMorphTargets, extensionUsed);
             var material = new Material(Shader.Find("Hidden/lilToonCutout"));
             material.SetFloat($"_UseShadow", 1);
             material.SetFloat($"_ShadowBorder", 0.5f);
@@ -2316,10 +2339,11 @@ namespace com.github.hkrn
             var component = root.AddComponent<NdmfVrmExporterComponent>();
             component.enableMToonRimLight = true;
             var assetSaver = new NullAssetSaver();
+            var logger = new UnityConsoleLogger();
             var nodes = new Dictionary<Transform, gltf.ObjectID>();
             var allMorphTargets = new Dictionary<string, (gltf.ObjectID, int)>();
             var extensionUsed = new HashSet<string>();
-            var exporter = new VrmRootExporter(root, assetSaver, nodes, allMorphTargets, extensionUsed);
+            var exporter = new VrmRootExporter(root, assetSaver, logger, nodes, allMorphTargets, extensionUsed);
             var material = new Material(Shader.Find("Hidden/lilToonOutline"));
             material.SetFloat($"_UseRim", 1);
             material.SetFloat($"_RimBorder", 0);
@@ -2360,10 +2384,11 @@ namespace com.github.hkrn
             var component = root.AddComponent<NdmfVrmExporterComponent>();
             component.enableMToonMatCap = true;
             var assetSaver = new NullAssetSaver();
+            var logger = new UnityConsoleLogger();
             var nodes = new Dictionary<Transform, gltf.ObjectID>();
             var allMorphTargets = new Dictionary<string, (gltf.ObjectID, int)>();
             var extensionUsed = new HashSet<string>();
-            var exporter = new VrmRootExporter(root, assetSaver, nodes, allMorphTargets, extensionUsed);
+            var exporter = new VrmRootExporter(root, assetSaver, logger, nodes, allMorphTargets, extensionUsed);
             var material = new Material(Shader.Find("Hidden/lilToonOutline"));
             material.SetFloat($"_UseMatCap", 1);
             material.SetTexture($"_MatCapTex", Texture2D.whiteTexture);
@@ -2401,10 +2426,11 @@ namespace com.github.hkrn
             var component = root.AddComponent<NdmfVrmExporterComponent>();
             component.enableMToonOutline = true;
             var assetSaver = new NullAssetSaver();
+            var logger = new UnityConsoleLogger();
             var nodes = new Dictionary<Transform, gltf.ObjectID>();
             var allMorphTargets = new Dictionary<string, (gltf.ObjectID, int)>();
             var extensionUsed = new HashSet<string>();
-            var exporter = new VrmRootExporter(root, assetSaver, nodes, allMorphTargets, extensionUsed);
+            var exporter = new VrmRootExporter(root, assetSaver, logger, nodes, allMorphTargets, extensionUsed);
             var material = new Material(Shader.Find("Hidden/lilToonOutline"));
             material.SetFloat($"_OutlineWidth", 1);
             material.SetColor($"_OutlineColor", Color.cyan);
@@ -2977,7 +3003,8 @@ namespace com.github.hkrn
                     },
                 }
             };
-            using var exporter = new NdmfVrmExporter(root, assetSaver, variants);
+            var logger = new UnityConsoleLogger();
+            using var exporter = new NdmfVrmExporter(root, assetSaver, variants, logger);
             using var stream = new MemoryStream();
             var json = exporter.Export(stream);
             var gltfRoot = gltf.Document.LoadFromString(json);
