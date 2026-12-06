@@ -32,6 +32,7 @@ using nadena.dev.modular_avatar.core;
 
 #if NVE_HAS_LILYCAL_INVENTORY
 using System.Reflection;
+using Activator = System.Activator;
 using jp.lilxyzw.lilycalinventory.runtime;
 #endif // NVE_HAS_LILYCAL_INVENTORY
 
