@@ -146,15 +146,21 @@ namespace com.github.hkrn.nve.editor
         }
 
         // ReSharper disable once UnusedMember.Global
-        [CliGroupCommand("com.github.hkrn.ndmf-vrm-exporter", "Set VRM preview option",
+        [CliGroupCommand("com.github.hkrn.ndmf-vrm-exporter", "Set VRM preview option with UniVRM",
             MainThreadRequired = true,
             Effect = CommandEffect.Idempotent)]
         internal static ExitCode SetPreview(CommandContext context,
             [CliArg("enabled", "value to be enabled to preview", Required = true)]
             bool enabled)
         {
+#if NVE_HAS_UNIVRM
             VrmPreview.EnableNode.IsEnabled.Value = enabled;
+            context.Log.Info($"VRM preview is {(enabled ? "enabled" : "disabled")}");
             return ExitCode.Success;
+#else
+            context.Log.Error("UniVRM >= 0.13.0 is required to call `set-preview` properly");
+            return ExitCode.Failed;
+#endif // NVE_HAS_UNIVRM
         }
 
         private static GameObject? FindAvatarRoot(CommandContext context, string avatarName)
