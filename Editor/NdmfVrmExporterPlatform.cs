@@ -45,11 +45,16 @@ namespace com.github.hkrn
 
         public BuildUIElement CreateBuildUI() => new ui.NdmfVrmExporterBuildUI();
 
-        internal static readonly NdmfVrmExporterPlatform Instance = new(new UnityConsoleLogger());
+        internal static readonly NdmfVrmExporterPlatform Instance = new();
         internal Dictionary<BuildLocationKey, BuildLocationValue> LastBuildLocations { get; set; } = new();
         internal bool SkipExportingVrmFile { get; set; } = false;
 
-        internal NdmfVrmExporterPlatform(ILogger logger)
+        public NdmfVrmExporterPlatform()
+        {
+            _logger = new UnityConsoleLogger();
+        }
+
+        public NdmfVrmExporterPlatform(ILogger logger)
         {
             _logger = logger;
         }
