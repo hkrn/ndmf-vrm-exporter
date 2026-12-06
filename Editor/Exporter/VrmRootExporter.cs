@@ -104,12 +104,13 @@ namespace com.github.hkrn
         }
 #endif // NVE_HAS_LILTOON
 
-        public VrmRootExporter(GameObject gameObject, IAssetSaver assetSaver,
+        public VrmRootExporter(GameObject gameObject, IAssetSaver assetSaver, ILogger logger,
             IDictionary<Transform, gltf.ObjectID> transformNodeIDs,
             IDictionary<string, (gltf.ObjectID, int)> allMorphTargets, ISet<string> extensionUsed)
         {
             _gameObject = gameObject;
             _assetSaver = assetSaver;
+            _logger = logger;
             _allMorphTargets = ImmutableDictionary.CreateRange(allMorphTargets);
             _transformNodeIDs = ImmutableDictionary.CreateRange(transformNodeIDs);
             _extensionUsed = extensionUsed;
@@ -208,7 +209,7 @@ namespace com.github.hkrn
                     {
                         if (numSources > 1)
                         {
-                            Debug.LogWarning($"Constraint with multiple sources is not supported in {node.name}");
+                            _logger.Warning($"Constraint with multiple sources is not supported in {node.name}");
                         }
 
                         var constraintSource = vrcAimConstraint.Sources.First();
@@ -219,7 +220,7 @@ namespace com.github.hkrn
                         }
                         else
                         {
-                            Debug.LogWarning(
+                            _logger.Warning(
                                 $"Constraint source {constraintSource.SourceTransform} not found due to inactive");
                         }
 
@@ -253,12 +254,12 @@ namespace com.github.hkrn
                     }
                     else
                     {
-                        Debug.LogWarning($"Aim axis cannot be exported due to unsupported axis: {node.name}");
+                        _logger.Warning($"Aim axis cannot be exported due to unsupported axis: {node.name}");
                     }
                 }
                 else
                 {
-                    Debug.Log($"VRCAimConstraint {node.name} is not active");
+                    _logger.Info($"VRCAimConstraint {node.name} is not active");
                 }
             }
             else if (node.TryGetComponent<AimConstraint>(out var aimConstraint) && aimConstraint.constraintActive)
@@ -270,7 +271,7 @@ namespace com.github.hkrn
                     {
                         if (numSources > 1)
                         {
-                            Debug.LogWarning($"Constraint with multiple sources is not supported in {node.name}");
+                            _logger.Warning($"Constraint with multiple sources is not supported in {node.name}");
                         }
 
                         var constraintSource = aimConstraint.GetSource(0);
@@ -281,7 +282,7 @@ namespace com.github.hkrn
                         }
                         else
                         {
-                            Debug.LogWarning(
+                            _logger.Warning(
                                 $"Constraint source {constraintSource.sourceTransform} not found due to inactive");
                             return null;
                         }
@@ -316,12 +317,12 @@ namespace com.github.hkrn
                     }
                     else
                     {
-                        Debug.LogWarning($"Aim axis cannot be exported due to unsupported axis: {node.name}");
+                        _logger.Warning($"Aim axis cannot be exported due to unsupported axis: {node.name}");
                     }
                 }
                 else
                 {
-                    Debug.Log($"AimConstraint {node.name} is not active");
+                    _logger.Info($"AimConstraint {node.name} is not active");
                 }
             }
 #if NVE_HAS_VRCHAT_AVATAR_SDK
@@ -334,7 +335,7 @@ namespace com.github.hkrn
                     {
                         if (numSources > 1)
                         {
-                            Debug.LogWarning($"Constraint with multiple sources is not supported in {node.name}");
+                            _logger.Warning($"Constraint with multiple sources is not supported in {node.name}");
                         }
 
                         var constraintSource = vrcRotationConstraint.Sources.First();
@@ -345,7 +346,7 @@ namespace com.github.hkrn
                         }
                         else
                         {
-                            Debug.LogWarning(
+                            _logger.Warning(
                                 $"Constraint source {constraintSource.SourceTransform} not found due to inactive");
                         }
 
@@ -358,7 +359,7 @@ namespace com.github.hkrn
 
                     if (sourceID.IsNull)
                     {
-                        Debug.LogWarning($"VRCRotationConstraint {node.name} has no source");
+                        _logger.Warning($"VRCRotationConstraint {node.name} has no source");
                         return null;
                     }
 
@@ -403,7 +404,7 @@ namespace com.github.hkrn
                             break;
                         }
                         default:
-                            Debug.LogWarning(
+                            _logger.Warning(
                                 $"VRCRotationConstraint {node.name} is not converted due to unsupported freeze axes pattern");
                             return null;
                     }
@@ -415,7 +416,7 @@ namespace com.github.hkrn
                 }
                 else
                 {
-                    Debug.Log($"VRCRotationConstraint {node.name} is not active");
+                    _logger.Info($"VRCRotationConstraint {node.name} is not active");
                 }
             }
 #endif // NVE_HAS_VRCHAT_AVATAR_SDK
@@ -429,7 +430,7 @@ namespace com.github.hkrn
                     {
                         if (numSources > 1)
                         {
-                            Debug.LogWarning($"Constraint with multiple sources is not supported in {node.name}");
+                            _logger.Warning($"Constraint with multiple sources is not supported in {node.name}");
                         }
 
                         var constraintSource = rotationConstraint.GetSource(0);
@@ -440,7 +441,7 @@ namespace com.github.hkrn
                         }
                         else
                         {
-                            Debug.LogWarning(
+                            _logger.Warning(
                                 $"Constraint source {constraintSource.sourceTransform} not found due to inactive");
                         }
 
@@ -453,7 +454,7 @@ namespace com.github.hkrn
 
                     if (sourceID.IsNull)
                     {
-                        Debug.LogWarning($"RotationConstraint {node.name} has no source");
+                        _logger.Warning($"RotationConstraint {node.name} has no source");
                         return null;
                     }
 
@@ -496,7 +497,7 @@ namespace com.github.hkrn
                         }
                         case Axis.None:
                         default:
-                            Debug.LogWarning(
+                            _logger.Warning(
                                 $"RotationConstraint {node.name} is not converted due to unsupported freeze axes pattern");
                             return null;
                     }
@@ -508,7 +509,7 @@ namespace com.github.hkrn
                 }
                 else
                 {
-                    Debug.Log($"RotationConstraint {node.name} is not active");
+                    _logger.Info($"RotationConstraint {node.name} is not active");
                 }
             }
 #if NVE_HAS_VRCHAT_AVATAR_SDK
@@ -530,12 +531,12 @@ namespace com.github.hkrn
             }
             else if (node.TryGetComponent<VRCConstraintBase>(out _))
             {
-                Debug.LogWarning($"VRC constraint is not supported in {node.name}");
+                _logger.Warning($"VRC constraint is not supported in {node.name}");
             }
 #endif // NVE_HAS_VRCHAT_AVATAR_SDK
             else if (node.TryGetComponent<IConstraint>(out _))
             {
-                Debug.LogWarning($"Constraint is not supported in {node.name}");
+                _logger.Warning($"Constraint is not supported in {node.name}");
             }
 
             return vrmNodeConstraint;
@@ -545,10 +546,10 @@ namespace com.github.hkrn
             GltfMaterialExporter exporter)
         {
             var component = _gameObject.GetComponent<NdmfVrmExporterComponent>();
-            return ExportMToon(component, _assetSaver, material, mToonTexture, exporter);
+            return ExportMToon(component, _assetSaver, _logger, material, mToonTexture, exporter);
         }
 
-        internal static vrm.mtoon.MToon ExportMToon(NdmfVrmExporterComponent component, IAssetSaver assetSaver, Material material, NdmfVrmExporter.MToonTexture mToonTexture,
+        internal static vrm.mtoon.MToon ExportMToon(NdmfVrmExporterComponent component, IAssetSaver assetSaver, ILogger logger, Material material, NdmfVrmExporter.MToonTexture mToonTexture,
             GltfMaterialExporter exporter)
         {
             var mtoon = new vrm.mtoon.MToon
@@ -575,7 +576,7 @@ namespace com.github.hkrn
                     mtoon.ShadeColorFactor = Color.white.ToVector3();
                     mtoon.ShadeMultiplyTexture = bakedShadowTex
                         ? exporter.ExportTextureInfoMToon(material, bakedShadowTex, ColorSpace.Gamma,
-                            needsBlit: false)
+                            needsBlit: false, logger)
                         : mToonTexture.MainTextureInfo;
                 }
                 else
@@ -592,11 +593,11 @@ namespace com.github.hkrn
                     var shadowColorTex = lilToonMaterial.ShadowColorTexture;
                     mtoon.ShadeMultiplyTexture = shadowColorTex
                         ? exporter.ExportTextureInfoMToon(material, shadowColorTex, ColorSpace.Gamma,
-                            needsBlit: true)
+                            needsBlit: true, logger)
                         : mToonTexture.MainTextureInfo;
                 }
 
-                var info = exporter.ExportTextureInfoMToon(material, lilToonMaterial.ShadowBorderMaskTexture, ColorSpace.Linear, needsBlit: true);
+                var info = exporter.ExportTextureInfoMToon(material, lilToonMaterial.ShadowBorderMaskTexture, ColorSpace.Linear, needsBlit: true, logger);
                 if (info != null)
                 {
                     mtoon.ShadingShiftTexture = new vrm.mtoon.ShadingShiftTexture
@@ -635,7 +636,7 @@ namespace com.github.hkrn
                 {
                     mtoon.RimMultiplyTexture =
                         exporter.ExportTextureInfoMToon(material, rimColorTexture, ColorSpace.Gamma,
-                            needsBlit: true);
+                            needsBlit: true, logger);
                 }
             }
             else
@@ -651,15 +652,15 @@ namespace com.github.hkrn
                     var bakedMatCap = MaterialBaker.AutoBakeMatCap(assetSaver, material);
                     var matcapFactor = GltfMaterialExporter.GetMatcapFactor(material);
                     mtoon.MatcapTexture =
-                        exporter.ExportTextureInfoMToon(material, bakedMatCap, ColorSpace.Gamma, needsBlit: true);
-                    mtoon.MatcapFactor = new Color(matcapFactor, matcapFactor, matcapFactor).ToVector3(ColorSpace.Gamma, ColorSpace.Linear);
+                        exporter.ExportTextureInfoMToon(material, bakedMatCap, ColorSpace.Gamma, needsBlit: true, logger);
+                    mtoon.MatcapFactor = System.Numerics.Vector3.One;
                 }
 
                 if (!component.enableMToonRimLight)
                 {
                     var matcapBlendMaskTexture = lilToonMaterial.MatCapBlendMaskTexture;
                     mtoon.RimMultiplyTexture = exporter.ExportTextureInfoMToon(material, matcapBlendMaskTexture,
-                        ColorSpace.Gamma, needsBlit: true);
+                        ColorSpace.Gamma, needsBlit: true, logger);
                     mtoon.RimLightingMixFactor = 1.0f;
                 }
             }
@@ -675,7 +676,7 @@ namespace com.github.hkrn
                 mtoon.OutlineColorFactor = lilToonMaterial.OutlineColor.ToVector3(ColorSpace.Gamma, ColorSpace.Linear);
                 mtoon.OutlineWidthMultiplyTexture =
                     exporter.ExportTextureInfoMToon(material, outlineWidthTexture, ColorSpace.Linear,
-                        needsBlit: true);
+                        needsBlit: true, logger);
             }
 
             var isCutout = shaderName.Contains("Cutout");
@@ -1067,7 +1068,7 @@ namespace com.github.hkrn
             }
             else
             {
-                Debug.LogWarning("Preset Happy will be skipped due to expression is not set properly");
+                _logger.Info("Preset Happy will be skipped due to expression is not set properly");
             }
 
             if (component.expressionPresetAngryBlendShape.IsValid)
@@ -1076,7 +1077,7 @@ namespace com.github.hkrn
             }
             else
             {
-                Debug.LogWarning("Preset Angry will be skipped due to expression is not set properly");
+                _logger.Info("Preset Angry will be skipped due to expression is not set properly");
             }
 
             if (component.expressionPresetSadBlendShape.IsValid)
@@ -1085,7 +1086,7 @@ namespace com.github.hkrn
             }
             else
             {
-                Debug.LogWarning("Preset Sad will be skipped due to expression is not set properly");
+                _logger.Info("Preset Sad will be skipped due to expression is not set properly");
             }
 
             if (component.expressionPresetRelaxedBlendShape.IsValid)
@@ -1095,7 +1096,7 @@ namespace com.github.hkrn
             }
             else
             {
-                Debug.LogWarning("Preset Relaxed will be skipped due to expression is not set properly");
+                _logger.Info("Preset Relaxed will be skipped due to expression is not set properly");
             }
 
             if (component.expressionPresetSurprisedBlendShape.IsValid)
@@ -1105,7 +1106,7 @@ namespace com.github.hkrn
             }
             else
             {
-                Debug.LogWarning("Preset Surprised will be skipped due to expression is not set properly");
+                _logger.Info("Preset Surprised will be skipped due to expression is not set properly");
             }
 
             if (component.expressionPresetBlinkLeftBlendShape.IsValid)
@@ -1113,11 +1114,19 @@ namespace com.github.hkrn
                 core.Expressions.Preset.BlinkLeft =
                     ExportExpressionItem(component.expressionPresetBlinkLeftBlendShape);
             }
+            else
+            {
+                _logger.Info("Preset BlinkLeft will be skipped due to expression is not set properly");
+            }
 
             if (component.expressionPresetBlinkRightBlendShape.IsValid)
             {
                 core.Expressions.Preset.BlinkRight =
                     ExportExpressionItem(component.expressionPresetBlinkRightBlendShape);
+            }
+            else
+            {
+                _logger.Info("Preset BlinkRight will be skipped due to expression is not set properly");
             }
 
             var offset = 0;
@@ -1126,7 +1135,7 @@ namespace com.github.hkrn
                 var index = offset++;
                 if (!property.IsValid)
                 {
-                    Debug.LogWarning(
+                    _logger.Warning(
                         $"Custom expression offset with {index} will be skipped due to expression is not set properly");
                     continue;
                 }
@@ -1210,7 +1219,7 @@ namespace com.github.hkrn
             var nodeID = FindTransformNodeID(descriptor.VisemeSkinnedMesh.transform);
             if (!nodeID.HasValue)
             {
-                Debug.LogWarning($"Viseme skinned mesh {descriptor.VisemeSkinnedMesh} not found due to inactive");
+                _logger.Warning($"Viseme skinned mesh {descriptor.VisemeSkinnedMesh} not found due to inactive");
                 return null;
             }
 
@@ -1247,7 +1256,7 @@ namespace com.github.hkrn
             var nodeID = FindTransformNodeID(descriptor.VisemeSkinnedMesh.transform);
             if (!nodeID.HasValue)
             {
-                Debug.LogWarning($"Viseme skinned mesh {descriptor.VisemeSkinnedMesh} not found due to inactive");
+                _logger.Warning($"Viseme skinned mesh {descriptor.VisemeSkinnedMesh} not found due to inactive");
                 return null;
             }
 
@@ -1293,7 +1302,7 @@ namespace com.github.hkrn
                                 }
                             }
                         };
-                    Debug.LogWarning($"BlendShape {property.blendShapeName} is not found");
+                    _logger.Warning($"BlendShape {property.blendShapeName} is not found");
                     break;
                 }
                 case VrmExpressionProperty.BaseType.AnimationClip:
@@ -1313,7 +1322,7 @@ namespace com.github.hkrn
                                 continue;
                             if (!_allMorphTargets.TryGetValue(blendShapeName, out var value))
                             {
-                                Debug.LogWarning($"BlendShape {blendShapeName} is not found");
+                                _logger.Warning($"BlendShape {blendShapeName} is not found");
                                 continue;
                             }
 
@@ -1356,7 +1365,7 @@ namespace com.github.hkrn
             var nodeID = FindTransformNodeID(rootTransform);
             if (!nodeID.HasValue)
             {
-                Debug.LogWarning($"Collider root transform {rootTransform} not found due to inactive");
+                _logger.Warning($"Collider root transform {rootTransform} not found due to inactive");
                 return;
             }
 
@@ -1585,7 +1594,7 @@ namespace com.github.hkrn
             while (upperTransform && upperTransform != root)
             {
                 upperDepth++;
-                upperTransform = upperTransform?.parent;
+                upperTransform = upperTransform.parent;
             }
 
             var lowerDepth = 0;
@@ -1673,7 +1682,7 @@ namespace com.github.hkrn
                     var nodeID = FindTransformNodeID(transform);
                     if (!nodeID.HasValue)
                     {
-                        Debug.LogWarning($"Joint transform {transform} not found due to inactive");
+                        _logger.Warning($"Joint transform {transform} not found due to inactive");
                         return null;
                     }
 
@@ -1850,6 +1859,7 @@ namespace com.github.hkrn
 
         private readonly GameObject _gameObject;
         private readonly IAssetSaver _assetSaver;
+        private readonly ILogger _logger;
         private readonly IImmutableDictionary<string, (gltf.ObjectID, int)> _allMorphTargets;
         private readonly IImmutableDictionary<Transform, gltf.ObjectID> _transformNodeIDs;
         private readonly ISet<string> _extensionUsed;

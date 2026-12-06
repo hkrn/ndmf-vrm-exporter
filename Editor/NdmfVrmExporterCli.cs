@@ -10,7 +10,6 @@ using nadena.dev.ndmf;
 using nadena.dev.ndmf.platform;
 using Unity.Pipeline.Commands;
 using Unity.Pipeline.Editor.Authoring;
-using Unity.Pipeline.Models;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -22,38 +21,17 @@ namespace com.github.hkrn
     internal class NdmfVrmExporterCli
     {
         // ReSharper disable once UnusedMember.Global
-        [CliGroupCommand("com.github.hkrn.ndmf-vrm-exporter", "Export the avatar to VRM in current scene", MainThreadRequired = true,
+        [CliGroupCommand("com.github.hkrn.ndmf-vrm-exporter", "Export the avatar as VRM file in current scene", MainThreadRequired = true,
             Effect = CommandEffect.Destructive)]
         internal static ExitCode Export(CommandContext context,
-            [CliArg("name", "name to export the avatar")] string avatarName,
-            [CliArg("directory", "directory path from `ProjectPaths.AuthoringRoot` to export the avatar")] string directoryPath)
+            [CliArg("name", "Name to export the avatar")] string avatarName,
+            [CliArg("directory", "Directory path from `ProjectPaths.AuthoringRoot` to export the avatar")] string directoryPath)
         {
-            var platform = NdmfVrmExporterPlatform.Instance;
-            GameObject? originAvatarRoot = null;
-            foreach (var item in UnityEngine.Object.FindObjectsByType<NdmfVrmExporterComponent>(
-                         FindObjectsSortMode.None))
-            {
-                if (!item.gameObject.activeInHierarchy ||
-                    (!string.IsNullOrEmpty(avatarName) && !item.gameObject.name.Equals(avatarName)))
-                {
-                    context.Log.Debug($"Found avatar {item.gameObject} will be skipped due to inactive or not matched");
-                    continue;
-                }
 
-                if (!originAvatarRoot)
-                {
-                    originAvatarRoot = item.gameObject;
-                    context.Log.Info($"Exporting avatar will be {originAvatarRoot}");
-                }
-                else if (originAvatarRoot)
-                {
-                    context.Log.Warning($"Duplicated avatar {item.gameObject} will be ignored");
-                }
-            }
-
+            var originAvatarRoot = FindAvatarRoot(context, avatarName);
             if (!originAvatarRoot)
             {
-                context.Log.Error($"Exporting avatar is not found");
+                context.Log.Error("Exporting avatar is not found");
                 return ExitCode.NotFound;
             }
 
@@ -62,23 +40,85 @@ namespace com.github.hkrn
             {
                 avatarRoot = UnityEngine.Object.Instantiate(originAvatarRoot);
                 avatarRoot.name = avatarRoot.name[..^"(clone)".Length];
-                using var scope = new AmbientPlatform.Scope(platform);
-                using var scope2 = new OverrideTemporaryDirectoryScope(null);
+                var exportPath = GetExportVrmFilePath(avatarRoot, directoryPath);
+                ExportVrmFile(avatarRoot, exportPath, context);
+                var exportAsset = AssetDatabase.LoadAssetAtPath<DefaultAsset>(exportPath);
+                context.Result.Write(ObjectResolver.Describe(exportAsset));
+                return ExitCode.Success;
+            }
+            catch (NdmfVrmExporterPlugin.ValidationException e)
+            {
+                context.Log.Error(e.ToString());
+                return ExitCode.InvalidUsage;
+            }
+            catch (Exception e)
+            {
+                context.Log.Error(e.ToString());
+                return ExitCode.Failed;
+            }
+            finally
+            {
+                if (avatarRoot)
+                {
+                    UnityEngine.Object.DestroyImmediate(avatarRoot);
+                    // ReSharper disable once RedundantAssignment
+                    avatarRoot = null;
+                }
+            }
+        }
+        
+        // ReSharper disable once UnusedMember.Global
+        [CliGroupCommand("com.github.hkrn.ndmf-vrm-exporter", "Export all animation clips as its VRMA files", MainThreadRequired = true,
+            Effect = CommandEffect.Destructive)]
+        internal static ExitCode ExportAllAnimations(CommandContext context,
+            [CliArg("name", "Name to export the avatar")] string avatarName,
+            [CliArg("directory", "Directory path from `ProjectPaths.AuthoringRoot` to export the avatar")] string directoryPath)
+        {
+            var originAvatarRoot = FindAvatarRoot(context, avatarName);
+            if (!originAvatarRoot)
+            {
+                context.Log.Error("Exporting avatar is not found");
+                return ExitCode.NotFound;
+            }
+            
+            GameObject? avatarRoot = null;
+            try
+            {
+                var logger = new PipelineLogger(context.Log);
+                var platform = new NdmfVrmExporterPlatform(logger);
+                avatarRoot = UnityEngine.Object.Instantiate(originAvatarRoot);
+                avatarRoot.name = avatarRoot.name[..^"(clone)".Length];
+                platform.SkipExportingVrmFile = true;
+                using var scope = new OverrideTemporaryDirectoryScope(null);
                 var buildContext = AvatarProcessor.ProcessAvatar(avatarRoot, platform);
                 var component = avatarRoot.GetComponent<NdmfVrmExporterComponent>();
-                var exportPath = GetExportPath(avatarRoot, directoryPath);
-                var outputDirectory = Path.GetDirectoryName(exportPath) ?? string.Empty;
-                var outputFileNameWithoutExtension = Path.GetFileNameWithoutExtension(exportPath) ?? string.Empty;
-                var baseOutputPath = Path.Join(outputDirectory, outputFileNameWithoutExtension);
-                var workingDirectoryPath =
-                    AssetPathUtils.GetBasePath(avatarRoot, FileUtil.GetUniqueTempPathInProject());
-                NdmfVrmExporterPlugin.ExportVrmFile(component, buildContext, baseOutputPath,
-                    workingDirectoryPath);
-                context.Result.Write(new AuthoringResult
+                var outputDirectoryPath = GetExportVrmAnimationDirectory(avatarRoot, directoryPath);
+                Directory.CreateDirectory(outputDirectoryPath);
+                var numProceededAnimationClips = 0;
+                var numTotalAnimationClips = component.humanoidAnimations.Count;
+                foreach (var animation in component.humanoidAnimations)
                 {
-                    AssetPath = exportPath,
-                    Type = nameof(GameObject)
-                });
+                    if (!animation)
+                    {
+                        numProceededAnimationClips++;
+                        logger.Debug("The animation is null and will be skipped");
+                        continue;
+                    }
+
+                    if (!animation.humanMotion)
+                    {
+                        numProceededAnimationClips++;
+                        logger.Warning(
+                            $"The animation clip {animation} is not human motion and will be skipped");
+                        continue;
+                    }
+
+                    AnimationExporter.Export(buildContext.AvatarRootObject, animation, outputDirectoryPath);
+                    logger.Info($"The animation clip {animation} is exported ({numProceededAnimationClips}/{numTotalAnimationClips})");
+                    context.CancellationToken.ThrowIfCancellationRequested();
+                }
+
+                logger.Info($"{numTotalAnimationClips} animations has been exported");
                 return ExitCode.Success;
             }
             catch (Exception e)
@@ -91,19 +131,75 @@ namespace com.github.hkrn
                 if (avatarRoot)
                 {
                     UnityEngine.Object.DestroyImmediate(avatarRoot);
+                    // ReSharper disable once RedundantAssignment
+                    avatarRoot = null;
                 }
             }
         }
 
-        private static string GetExportPath(GameObject avatarRoot, string directoryPath)
+        private static GameObject? FindAvatarRoot(CommandContext context, string avatarName)
+        {
+            GameObject? avatarRoot = null;
+            foreach (var item in UnityEngine.Object.FindObjectsByType<NdmfVrmExporterComponent>(
+                         FindObjectsSortMode.None))
+            {
+                if (!item.gameObject.activeInHierarchy ||
+                    (!string.IsNullOrEmpty(avatarName) && !item.gameObject.name.Equals(avatarName)))
+                {
+                    context.Log.Debug($"Found avatar {item.gameObject} will be skipped due to inactive or not matched");
+                    continue;
+                }
+
+                if (!avatarRoot)
+                {
+                    avatarRoot = item.gameObject;
+                    context.Log.Info($"Exporting avatar will be {avatarRoot}");
+                }
+                else if (avatarRoot)
+                {
+                    context.Log.Warning($"Duplicated avatar {item.gameObject} will be ignored");
+                }
+            }
+
+            return avatarRoot;
+        }
+
+        private static void ExportVrmFile(GameObject avatarRoot, string exportPath, CommandContext context)
+        {
+            var platform = new NdmfVrmExporterPlatform(new PipelineLogger(context.Log));
+            using var scope = new AmbientPlatform.Scope(platform);
+            using var scope2 = new OverrideTemporaryDirectoryScope(null);
+            var buildContext = AvatarProcessor.ProcessAvatar(avatarRoot, platform);
+            var component = avatarRoot.GetComponent<NdmfVrmExporterComponent>();
+            var outputDirectory = Path.GetDirectoryName(exportPath) ?? string.Empty;
+            var outputFileNameWithoutExtension = Path.GetFileNameWithoutExtension(exportPath) ?? string.Empty;
+            var baseOutputPath = Path.Join(outputDirectory, outputFileNameWithoutExtension);
+            var workingDirectoryPath =
+                AssetPathUtils.GetBasePath(avatarRoot, FileUtil.GetUniqueTempPathInProject());
+            Directory.CreateDirectory(outputDirectory);
+            NdmfVrmExporterPlugin.ExportVrmFile(component, buildContext, baseOutputPath,
+                workingDirectoryPath);
+        }
+
+        private static string GetExportVrmFilePath(GameObject avatarRoot, string directoryPath)
         {
             var filename = $"{avatarRoot.name}.vrm";
             if (!string.IsNullOrEmpty(directoryPath))
             {
                 return string.Join('/', ProjectPaths.AuthoringRoot, directoryPath, filename);
             }
-            return string.Join('/', ProjectPaths.AuthoringRoot, "NDMF VRM Exporter",
-                SceneManager.GetActiveScene().name, filename);
+            return string.Join('/', ProjectPaths.AuthoringRoot, "NDMF VRM Exporter", "CliArtifacts",
+                SceneManager.GetActiveScene().name, avatarRoot.name, filename);
+        }
+        
+        private static string GetExportVrmAnimationDirectory(GameObject avatarRoot, string directoryPath)
+        {
+            if (!string.IsNullOrEmpty(directoryPath))
+            {
+                return string.Join('/', ProjectPaths.AuthoringRoot, directoryPath);
+            }
+            return string.Join('/', ProjectPaths.AuthoringRoot, "NDMF VRM Exporter", "CliArtifacts",
+                SceneManager.GetActiveScene().name, avatarRoot.name, "Animations");
         }
     }
 }

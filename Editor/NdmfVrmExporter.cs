@@ -764,7 +764,7 @@ namespace com.github.hkrn
                     EditorUtility.SaveFolderPanel(Translator._("component.animation.export.dialog.title"), "", "");
                 if (!string.IsNullOrEmpty(outputDirectoryPath))
                 {
-                    ExportAllAnimations(component, outputDirectoryPath);
+                    ExportAllAnimations(NdmfVrmExporterPlatform.Instance, component, outputDirectoryPath);
                 }
             }
 
@@ -804,9 +804,8 @@ namespace com.github.hkrn
             }
         }
 
-        private static void ExportAllAnimations(NdmfVrmExporterComponent component, string outputDirectoryPath)
+        private static void ExportAllAnimations(NdmfVrmExporterPlatform platform, NdmfVrmExporterComponent component, string outputDirectoryPath)
         {
-            var platform = NdmfVrmExporterPlatform.Instance;
             var instance = Instantiate(component.gameObject);
             try
             {

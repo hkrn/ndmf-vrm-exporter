@@ -274,6 +274,7 @@ namespace com.github.hkrn
                 Textures = new List<gltf.material.Texture>(),
             };
             var exporter = new gltf.exporter.Exporter();
+            var logger = new UnityConsoleLogger();
             var extensionsUsed = new HashSet<string>();
             var materialExporter = new GltfMaterialExporter(root, exporter, extensionsUsed);
             context.Observe(component, c => (c.enableMToonMatCap, c.enableMToonOutline, c.enableMToonRimLight,
@@ -295,7 +296,7 @@ namespace com.github.hkrn
                     if (GltfMaterialExporter.IsLilToon(originalMaterial) && !isLiltoonPbr)
                     {
                         swappedMaterial =
-                            CreateMToonMaterial(assetSaver, component, originalMaterial, materialExporter);
+                            CreateMToonMaterial(assetSaver, component, originalMaterial, materialExporter, logger);
                     }
 #if NVE_HAS_UNITY_GLTF
                     else if (isLiltoonPbr)
@@ -317,7 +318,7 @@ namespace com.github.hkrn
         }
 
         private static Material CreateMToonMaterial(IAssetSaver assetSaver, NdmfVrmExporterComponent component,
-            Material originalMaterial, GltfMaterialExporter materialExporter)
+            Material originalMaterial, GltfMaterialExporter materialExporter, ILogger logger)
         {
             var shaderName = originalMaterial.shader.name;
             var isShaderLiltoon = true;
@@ -331,9 +332,9 @@ namespace com.github.hkrn
             {
                 MainTexture = mainTexture,
                 MainTextureInfo =
-                    materialExporter.ExportTextureInfoMToon(originalMaterial, mainTexture, ColorSpace.Gamma, false),
+                    materialExporter.ExportTextureInfoMToon(originalMaterial, mainTexture, ColorSpace.Gamma, false, logger),
             };
-            var mtoon = VrmRootExporter.ExportMToon(component, assetSaver, originalMaterial, mtoonTexture,
+            var mtoon = VrmRootExporter.ExportMToon(component, assetSaver, logger, originalMaterial, mtoonTexture,
                 materialExporter);
             var mtoonContext = new VRM10.MToon10.MToon10Context(swappedMaterial)
             {
