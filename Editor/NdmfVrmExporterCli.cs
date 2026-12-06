@@ -22,13 +22,15 @@ namespace com.github.hkrn.nve.editor
     internal class NdmfVrmExporterCli
     {
         // ReSharper disable once UnusedMember.Global
-        [CliGroupCommand("com.github.hkrn.ndmf-vrm-exporter", "Export the avatar as VRM file in current scene", MainThreadRequired = true,
+        [CliGroupCommand("com.github.hkrn.ndmf-vrm-exporter", "Export the avatar as VRM file in current scene",
+            MainThreadRequired = true,
             Effect = CommandEffect.Destructive)]
         internal static ExitCode Export(CommandContext context,
-            [CliArg("name", "Name to export the avatar")] string avatarName,
-            [CliArg("directory", "Directory path from `ProjectPaths.AuthoringRoot` to export the avatar")] string directoryPath)
+            [CliArg("name", "Name to export the avatar")]
+            string avatarName,
+            [CliArg("directory", "Directory path from `ProjectPaths.AuthoringRoot` to export the avatar")]
+            string directoryPath)
         {
-
             var originAvatarRoot = FindAvatarRoot(context, avatarName);
             if (!originAvatarRoot)
             {
@@ -68,13 +70,16 @@ namespace com.github.hkrn.nve.editor
                 }
             }
         }
-        
+
         // ReSharper disable once UnusedMember.Global
-        [CliGroupCommand("com.github.hkrn.ndmf-vrm-exporter", "Export all animation clips as its VRMA files", MainThreadRequired = true,
+        [CliGroupCommand("com.github.hkrn.ndmf-vrm-exporter", "Export all animation clips as its VRMA files",
+            MainThreadRequired = true,
             Effect = CommandEffect.Destructive)]
         internal static ExitCode ExportAllAnimations(CommandContext context,
-            [CliArg("name", "Name to export the avatar")] string avatarName,
-            [CliArg("directory", "Directory path from `ProjectPaths.AuthoringRoot` to export the avatar")] string directoryPath)
+            [CliArg("name", "Name to export the avatar")]
+            string avatarName,
+            [CliArg("directory", "Directory path from `ProjectPaths.AuthoringRoot` to export the avatar")]
+            string directoryPath)
         {
             var originAvatarRoot = FindAvatarRoot(context, avatarName);
             if (!originAvatarRoot)
@@ -82,7 +87,7 @@ namespace com.github.hkrn.nve.editor
                 context.Log.Error("Exporting avatar is not found");
                 return ExitCode.NotFound;
             }
-            
+
             GameObject? avatarRoot = null;
             try
             {
@@ -116,7 +121,8 @@ namespace com.github.hkrn.nve.editor
                     }
 
                     AnimationExporter.Export(buildContext.AvatarRootObject, animation, outputDirectoryPath);
-                    logger.Info($"The animation clip {animation} is exported ({numProceededAnimationClips}/{numTotalAnimationClips})");
+                    logger.Info(
+                        $"The animation clip {animation} is exported ({numProceededAnimationClips}/{numTotalAnimationClips})");
                     context.CancellationToken.ThrowIfCancellationRequested();
                 }
 
@@ -137,6 +143,18 @@ namespace com.github.hkrn.nve.editor
                     avatarRoot = null;
                 }
             }
+        }
+
+        // ReSharper disable once UnusedMember.Global
+        [CliGroupCommand("com.github.hkrn.ndmf-vrm-exporter", "Set VRM preview option",
+            MainThreadRequired = true,
+            Effect = CommandEffect.Idempotent)]
+        internal static ExitCode SetPreview(CommandContext context,
+            [CliArg("enabled", "value to be enabled to preview", Required = true)]
+            bool enabled)
+        {
+            VrmPreview.EnableNode.IsEnabled.Value = enabled;
+            return ExitCode.Success;
         }
 
         private static GameObject? FindAvatarRoot(CommandContext context, string avatarName)
@@ -190,16 +208,18 @@ namespace com.github.hkrn.nve.editor
             {
                 return string.Join('/', ProjectPaths.AuthoringRoot, directoryPath, filename);
             }
+
             return string.Join('/', ProjectPaths.AuthoringRoot, "NDMF VRM Exporter", "CliArtifacts",
                 SceneManager.GetActiveScene().name, avatarRoot.name, filename);
         }
-        
+
         private static string GetExportVrmAnimationDirectory(GameObject avatarRoot, string directoryPath)
         {
             if (!string.IsNullOrEmpty(directoryPath))
             {
                 return string.Join('/', ProjectPaths.AuthoringRoot, directoryPath);
             }
+
             return string.Join('/', ProjectPaths.AuthoringRoot, "NDMF VRM Exporter", "CliArtifacts",
                 SceneManager.GetActiveScene().name, avatarRoot.name, "Animations");
         }
