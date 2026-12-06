@@ -195,6 +195,10 @@ Modular Avatar の [プラットフォームフィルター](https://modular-ava
 
 「[導入と使い方のその１](usage.md)」の方法だとプラットフォームフィルターが機能しないため、プラットフォームフィルターを利用する際は「その１」の方法で書き出さないようにしてください。これは NDMF VRM Exporter のアバターとしてではなく、VRChat のアバターとして書き出されるためです。
 
+## NDMF VRM Exporter 2.x から 1.x へのダウングレードは可能ですか？
+
+原則として非推奨であるという前提はありますが、`VRM Export Description` のみであれば可能です。2.x から新たに追加されたコンポーネントがあるため、それを使っている場合は正常に機能しなくなります
+
 [^1]: VRChat アバターがパーフェクトシンクに対応しているかどうかはアバターの商品説明に「パーフェクトシンク対応」が含まれていれば基本的に対応していると判断できます
 [^2]: 元々の開発の動機は VRM Converter for VRChat の VRM 1.0 への未対応によるものでした。しかし仮に対応できたとしても毎回手作業が必要になるのに対して極力自動化したい動機が別にあったのと VRChat のアバター着せ替えにおける一大勢力である Modular Avatar を中心とする NDMF 圏の恩恵を最大限受けられるようにするため NDMF プラグインとして実装した経緯があります。開発にあたって [lilycalInventory](https://lilxyzw.github.io/lilycalInventory/) の思想を設計上の参考にしています
 [^3]: MToon の実装はマットキャップがリムライトのサブセットという位置付けであり、また [仕様側の参照実装](https://github.com/vrm-c/vrm-specification/blob/b7ece9d9d9def99945bb0fc33804ed01bc2272a6/specification/VRMC_materials_mtoon-1.0/README.ja.md#implementation-2) としてもそれを肯定する形であるため、既定では無効な `Enable RimLight` を有効にしている場合はリムライトの設定と干渉する可能性がある点にも注意が必要
