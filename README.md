@@ -7,6 +7,7 @@ VRChat のアバターを VRM 1.0 形式で変換し出力する [Modular Avatar
 
 * [導入と使い方](./docs~/usage.md)
 * [コンポーネントの説明](./docs~/component.md)
+* [CLI の説明](./docs~/cli.md)
 * [出力の互換性](./docs~/compatibility.md)
 * [設計思想](./docs~/design.md)
 * [よくある質問](./docs~/faq.md)
