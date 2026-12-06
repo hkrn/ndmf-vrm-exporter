@@ -5,6 +5,7 @@
 #nullable enable
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using com.github.hkrn.nve.runtime;
 using nadena.dev.ndmf;
@@ -48,6 +49,60 @@ namespace com.github.hkrn.nve.editor
                 AssetDatabase.ImportAsset(exportPath, ImportAssetOptions.ForceSynchronousImport);
                 var exportAsset = AssetDatabase.LoadAssetAtPath<DefaultAsset>(exportPath);
                 context.Result.Write(ObjectResolver.Describe(exportAsset));
+                return ExitCode.Success;
+            }
+            catch (NdmfVrmExporterPlugin.ValidationException e)
+            {
+                context.Log.Error(e.ToString());
+                return ExitCode.InvalidUsage;
+            }
+            catch (Exception e)
+            {
+                context.Log.Error(e.ToString());
+                return ExitCode.Failed;
+            }
+            finally
+            {
+                if (avatarRoot)
+                {
+                    UnityEngine.Object.DestroyImmediate(avatarRoot);
+                    // ReSharper disable once RedundantAssignment
+                    avatarRoot = null;
+                }
+            }
+        }
+
+        // ReSharper disable once UnusedMember.Global
+        [CliGroupCommand("com.github.hkrn.ndmf-vrm-exporter", "Writes glTF JSON only from exporting avatar in current scene",
+            MainThreadRequired = true,
+            Effect = CommandEffect.ReadOnly)]
+        internal static ExitCode ExportJson(CommandContext context,
+            [CliArg("name", "Name to export the avatar")]
+            string avatarName)
+        {
+            var originAvatarRoot = FindAvatarRoot(context, avatarName);
+            if (!originAvatarRoot)
+            {
+                context.Log.Error("Exporting avatar is not found");
+                return ExitCode.NotFound;
+            }
+
+            GameObject? avatarRoot = null;
+            try
+            {
+                var logger = new PipelineLogger(context.Log);
+                var platform = new NdmfVrmExporterPlatform(logger);
+                avatarRoot = UnityEngine.Object.Instantiate(originAvatarRoot);
+                avatarRoot.name = avatarRoot.name[..^"(clone)".Length];
+                platform.SkipExportingVrmFile = true;
+                using var scope = new OverrideTemporaryDirectoryScope(null);
+                var buildContext = AvatarProcessor.ProcessAvatar(avatarRoot, platform);
+                var ro = buildContext.AvatarRootObject;
+                var variants = buildContext.GetState<List<NdmfVrmExporter.MaterialVariant>>().AsReadOnly();
+                using var stream = new MemoryStream();
+                using var exporter = new NdmfVrmExporter(ro, buildContext.AssetSaver, variants, logger);
+                var json = exporter.Export(stream);
+                context.Std.Out.Write(json);
                 return ExitCode.Success;
             }
             catch (NdmfVrmExporterPlugin.ValidationException e)
