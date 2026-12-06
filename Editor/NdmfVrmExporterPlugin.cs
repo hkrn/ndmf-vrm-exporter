@@ -23,6 +23,7 @@ using nadena.dev.ndmf.platform;
 #endif // NVE_HAS_AVATAR_OPTIMIZER
 
 #if NVE_HAS_LILYCAL_INVENTORY
+using System.Reflection;
 using jp.lilxyzw.lilycalinventory.runtime;
 #endif // NVE_HAS_LILYCAL_INVENTORY
 
@@ -342,7 +343,7 @@ namespace com.github.hkrn.nve.editor
 
                     if (!menuIsEnabled)
                     {
-                        logger.Info($"LI MenuFolder {parentOverride.name} is disabled and will be skipped");
+                        logger.Info($"LI MenuFolder {parentOverride?.name} is disabled and will be skipped");
                         continue;
                     }
 
