@@ -59,7 +59,7 @@ namespace com.github.hkrn.nve.editor
             _logger.Error(message);
         }
 
-        private Unity.Pipeline.Commands.CommandLog _logger;
+        private readonly Unity.Pipeline.Commands.CommandLog _logger;
     }
 #endif // NVE_HAS_UNITY_PIPELINE
 }

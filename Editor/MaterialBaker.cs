@@ -42,7 +42,7 @@ namespace com.github.hkrn.nve.editor
             // run bake
             var hsvgMaterial = new Material(lilShaderManager.ltsbaker);
 
-            var mainTexName = mainTex ? mainTex!.name : AssetPathUtils.TrimCloneSuffix(material.name);
+            var mainTexName = mainTex ? mainTex.name : AssetPathUtils.TrimCloneSuffix(material.name);
             var srcTexture = new Texture2D(2, 2);
             var srcMain2 = new Texture2D(2, 2);
             var srcMain3 = new Texture2D(2, 2);
@@ -137,7 +137,7 @@ namespace com.github.hkrn.nve.editor
             // run bake
             var hsvgMaterial = new Material(lilShaderManager.ltsbaker);
 
-            var mainTexName = mainTex ? mainTex!.name : AssetPathUtils.TrimCloneSuffix(material.name);
+            var mainTexName = mainTex ? mainTex.name : AssetPathUtils.TrimCloneSuffix(material.name);
             var srcTexture = new Texture2D(2, 2);
             var srcMain2 = new Texture2D(2, 2);
             var srcMask2 = new Texture2D(2, 2);
@@ -221,7 +221,7 @@ namespace com.github.hkrn.nve.editor
             var bufMainTexture = matcapTex as Texture2D;
             var hsvgMaterial = new Material(lilShaderManager.ltsbaker);
 
-            var matcapTexName = matcapTex ? matcapTex!.name : AssetPathUtils.TrimCloneSuffix(material.name);
+            var matcapTexName = matcapTex ? matcapTex.name : AssetPathUtils.TrimCloneSuffix(material.name);
             var srcTexture = new Texture2D(2, 2);
 
             hsvgMaterial.SetColor(PropertyColor, matcapColor);
@@ -245,7 +245,7 @@ namespace com.github.hkrn.nve.editor
             var bufMainTexture = mainTex as Texture2D;
             var hsvgMaterial = new Material(lilShaderManager.ltsbaker);
 
-            var mainTexName = mainTex ? mainTex!.name : AssetPathUtils.TrimCloneSuffix(material.name);
+            var mainTexName = mainTex ? mainTex.name : AssetPathUtils.TrimCloneSuffix(material.name);
             var srcTexture = new Texture2D(2, 2);
             var srcAlphaMask = new Texture2D(2, 2);
 
@@ -283,7 +283,7 @@ namespace com.github.hkrn.nve.editor
             var linear = false;
             if (referenceTexture)
             {
-                width = referenceTexture!.width;
+                width = referenceTexture.width;
                 height = referenceTexture.height;
                 format = referenceTexture.format;
                 mipChain = referenceTexture.mipmapCount > 1;
@@ -326,7 +326,7 @@ namespace com.github.hkrn.nve.editor
             else if (baseTexture && assetSaver.IsTemporaryAsset(baseTexture))
             {
                 Object.DestroyImmediate(srcTexture);
-                var innerBaseTexture = baseTexture!;
+                var innerBaseTexture = baseTexture;
                 srcTexture = new Texture2D(innerBaseTexture.width, innerBaseTexture.height);
                 Graphics.ConvertTexture(innerBaseTexture, srcTexture);
             }

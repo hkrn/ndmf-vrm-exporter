@@ -10,7 +10,9 @@ namespace com.github.hkrn.nve.runtime
     public sealed class PackageJson
     {
         public const string Name = "com.github.hkrn.ndmf-vrm-exporter";
+        // ReSharper disable once UnusedAutoPropertyAccessor.Global
         public string DisplayName { get; init; }
+        // ReSharper disable once UnusedAutoPropertyAccessor.Global
         public string Version { get; init; }
 
         public static PackageJson LoadFromString(string json)

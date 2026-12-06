@@ -23,7 +23,9 @@ namespace com.github.hkrn.nve.editor
         {
             public Texture? MainTexture { get; set; }
             public Texture? MetallicRoughnessTexture { get; set; } // from lilToon PBR
+            // ReSharper disable once UnusedAutoPropertyAccessor.Global
             public Texture? SpecularTexture { get; set; } // from lilToon PBR
+            // ReSharper disable once UnusedAutoPropertyAccessor.Global
             public Texture? SpecularColorTexture { get; set; } // from lilToon PBR
             public Texture? TransmissionTexture { get; set; } // from lilToon PBR
             public Color? SpecularColorFactor { get; set; } // from lilToon PBR
@@ -638,7 +640,7 @@ namespace com.github.hkrn.nve.editor
         private runtime.gltf.material.TextureInfo? ExportTextureInfoInner(Material material, Texture? texture,
             ColorSpace cs, Material? blitMaterial, bool needsBlit, bool mtoon, ILogger logger)
         {
-            if (!texture || texture is null)
+            if (!texture)
             {
                 return null;
             }

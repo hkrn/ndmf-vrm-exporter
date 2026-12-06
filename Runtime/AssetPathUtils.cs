@@ -38,7 +38,7 @@ namespace com.github.hkrn.nve.runtime
             return $"{basePath}/{sceneName}/{gameObjectName}";
         }
 
-        public static string StripInvalidFileNameCharacters(string name)
+        private static string StripInvalidFileNameCharacters(string name)
         {
             return string.Join("_", name.Split(Path.GetInvalidFileNameChars()));
         }

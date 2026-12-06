@@ -1527,7 +1527,7 @@ namespace com.github.hkrn.nve.editor
             for (var i = 0; i < transform.childCount; i++)
             {
                 var child = transform.GetChild(i);
-                if (!child || child is null)
+                if (!child)
                 {
                     continue;
                 }
@@ -1551,7 +1551,7 @@ namespace com.github.hkrn.nve.editor
             for (var i = 0; i < transform?.childCount; i++)
             {
                 var child = transform.GetChild(i);
-                if (!child || child is null)
+                if (!child)
                 {
                     continue;
                 }
