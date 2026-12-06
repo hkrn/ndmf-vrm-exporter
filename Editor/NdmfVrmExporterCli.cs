@@ -75,7 +75,7 @@ namespace com.github.hkrn.nve.editor
         // ReSharper disable once UnusedMember.Global
         [CliGroupCommand("com.github.hkrn.ndmf-vrm-exporter", "Writes glTF JSON only from exporting avatar in current scene",
             MainThreadRequired = true,
-            Effect = CommandEffect.ReadOnly)]
+            Effect = CommandEffect.Idempotent)]
         internal static ExitCode ExportJson(CommandContext context,
             [CliArg("name", "Name to export the avatar")]
             string avatarName)
