@@ -6,7 +6,7 @@ using System;
 using UnityEngine;
 
 // ReSharper disable once CheckNamespace
-namespace com.github.hkrn
+namespace com.github.hkrn.nve.runtime
 {
     public static class UnityExtensions
     {

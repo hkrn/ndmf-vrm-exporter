@@ -6,11 +6,13 @@ using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
+using com.github.hkrn.nve.runtime;
 using nadena.dev.ndmf;
 using Newtonsoft.Json.Linq;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Animations;
+using ILogger = com.github.hkrn.nve.runtime.ILogger;
 
 #if NVE_HAS_VRCHAT_AVATAR_SDK
 using VRC.Dynamics;
@@ -21,7 +23,7 @@ using VRC.SDKBase;
 #endif // NVE_HAS_VRCHAT_AVATAR_SDK
 
 // ReSharper disable once CheckNamespace
-namespace com.github.hkrn
+namespace com.github.hkrn.nve.editor
 {
     internal sealed class VrmRootExporter
     {
@@ -103,8 +105,8 @@ namespace com.github.hkrn
 #endif // NVE_HAS_LILTOON
 
         public VrmRootExporter(GameObject gameObject, IAssetSaver assetSaver, ILogger logger,
-            IDictionary<Transform, gltf.ObjectID> transformNodeIDs,
-            IDictionary<string, (gltf.ObjectID, int)> allMorphTargets, ISet<string> extensionUsed)
+            IDictionary<Transform, runtime.gltf.ObjectID> transformNodeIDs,
+            IDictionary<string, (runtime.gltf.ObjectID, int)> allMorphTargets, ISet<string> extensionUsed)
         {
             _gameObject = gameObject;
             _assetSaver = assetSaver;
@@ -114,9 +116,9 @@ namespace com.github.hkrn
             _extensionUsed = extensionUsed;
         }
 
-        public vrm.core.Core ExportCore(gltf.ObjectID thumbnailImage)
+        public runtime.vrm.core.Core ExportCore(runtime.gltf.ObjectID thumbnailImage)
         {
-            var vrmRoot = new vrm.core.Core();
+            var vrmRoot = new runtime.vrm.core.Core();
             ExportHumanoidBone(ref vrmRoot);
             ExportMeta(thumbnailImage, ref vrmRoot);
             ExportExpression(ref vrmRoot);
@@ -124,12 +126,12 @@ namespace com.github.hkrn
             return vrmRoot;
         }
 
-        public vrm.sb.SpringBone ExportSpringBone()
+        public runtime.vrm.sb.SpringBone ExportSpringBone()
         {
             var component = _gameObject.GetComponent<NdmfVrmExporterComponent>();
-            IList<vrm.sb.Collider> colliders = new List<vrm.sb.Collider>();
-            IList<vrm.sb.ColliderGroup> colliderGroups = new List<vrm.sb.ColliderGroup>();
-            IList<vrm.sb.Spring> springs = new List<vrm.sb.Spring>();
+            IList<runtime.vrm.sb.Collider> colliders = new List<runtime.vrm.sb.Collider>();
+            IList<runtime.vrm.sb.ColliderGroup> colliderGroups = new List<runtime.vrm.sb.ColliderGroup>();
+            IList<runtime.vrm.sb.Spring> springs = new List<runtime.vrm.sb.Spring>();
 
 #if NVE_HAS_VRCHAT_AVATAR_SDK
             IList<VRCPhysBoneColliderBase> pbColliders = new List<VRCPhysBoneColliderBase>();
@@ -184,7 +186,7 @@ namespace com.github.hkrn
             }
 #endif // NVE_HAS_VRCHAT_AVATAR_SDK
 
-            var vrmSpringBone = new vrm.sb.SpringBone
+            var vrmSpringBone = new runtime.vrm.sb.SpringBone
             {
                 Colliders = colliders.Count > 0 ? colliders : null,
                 ColliderGroups = colliderGroups.Count > 0 ? colliderGroups : null,
@@ -193,10 +195,10 @@ namespace com.github.hkrn
             return vrmSpringBone;
         }
 
-        public vrm.constraint.NodeConstraint? ExportNodeConstraint(Transform node, gltf.ObjectID immobileNodeID)
+        public runtime.vrm.constraint.NodeConstraint? ExportNodeConstraint(Transform node, runtime.gltf.ObjectID immobileNodeID)
         {
-            vrm.constraint.NodeConstraint? vrmNodeConstraint = null;
-            var sourceID = gltf.ObjectID.Null;
+            runtime.vrm.constraint.NodeConstraint? vrmNodeConstraint = null;
+            var sourceID = runtime.gltf.ObjectID.Null;
             float weight;
             if (node.TryGetComponent<VRCAimConstraint>(out var vrcAimConstraint))
             {
@@ -237,11 +239,11 @@ namespace com.github.hkrn
 
                     if (TryParseAimAxis(vrcAimConstraint.AimAxis, out var aimAxis))
                     {
-                        vrmNodeConstraint = new vrm.constraint.NodeConstraint
+                        vrmNodeConstraint = new runtime.vrm.constraint.NodeConstraint
                         {
-                            Constraint = new vrm.constraint.Constraint
+                            Constraint = new runtime.vrm.constraint.Constraint
                             {
-                                Aim = new vrm.constraint.AimConstraint
+                                Aim = new runtime.vrm.constraint.AimConstraint
                                 {
                                     AimAxis = aimAxis,
                                     Source = sourceID,
@@ -300,11 +302,11 @@ namespace com.github.hkrn
 
                     if (TryParseAimAxis(aimConstraint.aimVector, out var aimAxis))
                     {
-                        vrmNodeConstraint = new vrm.constraint.NodeConstraint
+                        vrmNodeConstraint = new runtime.vrm.constraint.NodeConstraint
                         {
-                            Constraint = new vrm.constraint.Constraint
+                            Constraint = new runtime.vrm.constraint.Constraint
                             {
-                                Aim = new vrm.constraint.AimConstraint
+                                Aim = new runtime.vrm.constraint.AimConstraint
                                 {
                                     AimAxis = aimAxis,
                                     Source = sourceID,
@@ -361,15 +363,15 @@ namespace com.github.hkrn
                         return null;
                     }
 
-                    vrm.constraint.Constraint constraint;
+                    runtime.vrm.constraint.Constraint constraint;
                     switch (vrcRotationConstraint.AffectsRotationX, vrcRotationConstraint.AffectsRotationY,
                         vrcRotationConstraint.AffectsRotationZ)
                     {
                         case (true, true, true):
                         {
-                            constraint = new vrm.constraint.Constraint
+                            constraint = new runtime.vrm.constraint.Constraint
                             {
-                                Rotation = new vrm.constraint.RotationConstraint
+                                Rotation = new runtime.vrm.constraint.RotationConstraint
                                 {
                                     Source = sourceID,
                                     Weight = weight,
@@ -390,9 +392,9 @@ namespace com.github.hkrn
                                     (false, false, true) => "Z",
                                     _ => throw new ArgumentOutOfRangeException(),
                                 };
-                            constraint = new vrm.constraint.Constraint
+                            constraint = new runtime.vrm.constraint.Constraint
                             {
-                                Roll = new vrm.constraint.RollConstraint
+                                Roll = new runtime.vrm.constraint.RollConstraint
                                 {
                                     RollAxis = rollAxis,
                                     Source = sourceID,
@@ -407,7 +409,7 @@ namespace com.github.hkrn
                             return null;
                     }
 
-                    vrmNodeConstraint = new vrm.constraint.NodeConstraint
+                    vrmNodeConstraint = new runtime.vrm.constraint.NodeConstraint
                     {
                         Constraint = constraint,
                     };
@@ -456,14 +458,14 @@ namespace com.github.hkrn
                         return null;
                     }
 
-                    vrm.constraint.Constraint constraint;
+                    runtime.vrm.constraint.Constraint constraint;
                     switch (rotationConstraint.rotationAxis)
                     {
                         case Axis.X | Axis.Y | Axis.Z:
                         {
-                            constraint = new vrm.constraint.Constraint
+                            constraint = new runtime.vrm.constraint.Constraint
                             {
-                                Rotation = new vrm.constraint.RotationConstraint
+                                Rotation = new runtime.vrm.constraint.RotationConstraint
                                 {
                                     Source = sourceID,
                                     Weight = weight,
@@ -482,9 +484,9 @@ namespace com.github.hkrn
                                 Axis.Z => "Z",
                                 _ => throw new ArgumentOutOfRangeException(),
                             };
-                            constraint = new vrm.constraint.Constraint
+                            constraint = new runtime.vrm.constraint.Constraint
                             {
-                                Roll = new vrm.constraint.RollConstraint
+                                Roll = new runtime.vrm.constraint.RollConstraint
                                 {
                                     RollAxis = rollAxis,
                                     Source = sourceID,
@@ -500,7 +502,7 @@ namespace com.github.hkrn
                             return null;
                     }
 
-                    vrmNodeConstraint = new vrm.constraint.NodeConstraint
+                    vrmNodeConstraint = new runtime.vrm.constraint.NodeConstraint
                     {
                         Constraint = constraint,
                     };
@@ -516,11 +518,11 @@ namespace com.github.hkrn
                      (node.TryGetComponent<ParentConstraint>(out var parentConstraint) &&
                       parentConstraint.sourceCount == 0))
             {
-                vrmNodeConstraint = new vrm.constraint.NodeConstraint
+                vrmNodeConstraint = new runtime.vrm.constraint.NodeConstraint
                 {
-                    Constraint = new vrm.constraint.Constraint
+                    Constraint = new runtime.vrm.constraint.Constraint
                     {
-                        Rotation = new vrm.constraint.RotationConstraint
+                        Rotation = new runtime.vrm.constraint.RotationConstraint
                         {
                             Source = immobileNodeID,
                         }
@@ -540,17 +542,17 @@ namespace com.github.hkrn
             return vrmNodeConstraint;
         }
 
-        public vrm.mtoon.MToon ExportMToon(Material material, NdmfVrmExporter.MToonTexture mToonTexture,
+        public runtime.vrm.mtoon.MToon ExportMToon(Material material, NdmfVrmExporter.MToonTexture mToonTexture,
             GltfMaterialExporter exporter)
         {
             var component = _gameObject.GetComponent<NdmfVrmExporterComponent>();
             return ExportMToon(component, _assetSaver, _logger, material, mToonTexture, exporter);
         }
 
-        internal static vrm.mtoon.MToon ExportMToon(NdmfVrmExporterComponent component, IAssetSaver assetSaver, ILogger logger, Material material, NdmfVrmExporter.MToonTexture mToonTexture,
+        internal static runtime.vrm.mtoon.MToon ExportMToon(NdmfVrmExporterComponent component, IAssetSaver assetSaver, ILogger logger, Material material, NdmfVrmExporter.MToonTexture mToonTexture,
             GltfMaterialExporter exporter)
         {
-            var mtoon = new vrm.mtoon.MToon
+            var mtoon = new runtime.vrm.mtoon.MToon
             {
                 GIEqualizationFactor = 1.0f,
                 MatcapFactor = System.Numerics.Vector3.Zero
@@ -598,7 +600,7 @@ namespace com.github.hkrn
                 var info = exporter.ExportTextureInfoMToon(material, lilToonMaterial.ShadowBorderMaskTexture, ColorSpace.Linear, needsBlit: true, logger);
                 if (info != null)
                 {
-                    mtoon.ShadingShiftTexture = new vrm.mtoon.ShadingShiftTexture
+                    mtoon.ShadingShiftTexture = new runtime.vrm.mtoon.ShadingShiftTexture
                     {
                         Index = info.Index,
                         Scale = 1.0f,
@@ -666,7 +668,7 @@ namespace com.github.hkrn
             if (component.enableMToonOutline && isOutline)
             {
                 var outlineWidthTexture = lilToonMaterial.OutlineWidthMask;
-                mtoon.OutlineWidthMode = vrm.mtoon.OutlineWidthMode.WorldCoordinates;
+                mtoon.OutlineWidthMode = runtime.vrm.mtoon.OutlineWidthMode.WorldCoordinates;
                 mtoon.OutlineLightingMixFactor = 1.0f;
                 mtoon.OutlineWidthFactor = lilToonMaterial.OutlineWidth * 0.01f;
                 mtoon.OutlineColorFactor = lilToonMaterial.OutlineColor.ToVector3();
@@ -688,7 +690,7 @@ namespace com.github.hkrn
             return mtoon;
         }
 
-        private void ExportMeta(gltf.ObjectID thumbnailImage, ref vrm.core.Core core)
+        private void ExportMeta(runtime.gltf.ObjectID thumbnailImage, ref runtime.vrm.core.Core core)
         {
             var mc = _gameObject.GetComponent<NdmfVrmExporterComponent>();
             var meta = core.Meta;
@@ -736,7 +738,7 @@ namespace com.github.hkrn
             }
         }
 
-        private void ExportHumanoidBone(ref vrm.core.Core core)
+        private void ExportHumanoidBone(ref runtime.vrm.core.Core core)
         {
             var animator = _gameObject.GetComponent<Animator>();
             var hb = core.Humanoid.HumanBones;
@@ -745,38 +747,38 @@ namespace com.github.hkrn
             var chest = GetOptionalHumanBoneNodeID(animator, HumanBodyBones.Chest);
             if (chest.HasValue)
             {
-                hb.Chest = new vrm.core.HumanBone { Node = chest.Value };
+                hb.Chest = new runtime.vrm.core.HumanBone { Node = chest.Value };
             }
 
             var upperChest = GetOptionalHumanBoneNodeID(animator, HumanBodyBones.UpperChest);
             if (upperChest.HasValue)
             {
-                hb.UpperChest = new vrm.core.HumanBone { Node = upperChest.Value };
+                hb.UpperChest = new runtime.vrm.core.HumanBone { Node = upperChest.Value };
             }
 
             var neck = GetOptionalHumanBoneNodeID(animator, HumanBodyBones.Neck);
             if (neck.HasValue)
             {
-                hb.Neck = new vrm.core.HumanBone { Node = neck.Value };
+                hb.Neck = new runtime.vrm.core.HumanBone { Node = neck.Value };
             }
 
             hb.Head.Node = GetRequiredHumanBoneNodeID(animator, HumanBodyBones.Head);
             var leftEye = GetOptionalHumanBoneNodeID(animator, HumanBodyBones.LeftEye);
             if (leftEye.HasValue)
             {
-                hb.LeftEye = new vrm.core.HumanBone { Node = leftEye.Value };
+                hb.LeftEye = new runtime.vrm.core.HumanBone { Node = leftEye.Value };
             }
 
             var rightEye = GetOptionalHumanBoneNodeID(animator, HumanBodyBones.RightEye);
             if (rightEye.HasValue)
             {
-                hb.RightEye = new vrm.core.HumanBone { Node = rightEye.Value };
+                hb.RightEye = new runtime.vrm.core.HumanBone { Node = rightEye.Value };
             }
 
             var jaw = GetOptionalHumanBoneNodeID(animator, HumanBodyBones.Jaw);
             if (jaw.HasValue)
             {
-                hb.Jaw = new vrm.core.HumanBone { Node = jaw.Value };
+                hb.Jaw = new runtime.vrm.core.HumanBone { Node = jaw.Value };
             }
 
             hb.LeftUpperLeg.Node = GetRequiredHumanBoneNodeID(animator, HumanBodyBones.LeftUpperLeg);
@@ -785,7 +787,7 @@ namespace com.github.hkrn
             var leftToes = GetOptionalHumanBoneNodeID(animator, HumanBodyBones.LeftToes);
             if (leftToes.HasValue)
             {
-                hb.LeftToes = new vrm.core.HumanBone { Node = leftToes.Value };
+                hb.LeftToes = new runtime.vrm.core.HumanBone { Node = leftToes.Value };
             }
 
             hb.RightUpperLeg.Node = GetRequiredHumanBoneNodeID(animator, HumanBodyBones.RightUpperLeg);
@@ -794,13 +796,13 @@ namespace com.github.hkrn
             var rightToes = GetOptionalHumanBoneNodeID(animator, HumanBodyBones.RightToes);
             if (rightToes.HasValue)
             {
-                hb.RightToes = new vrm.core.HumanBone { Node = rightToes.Value };
+                hb.RightToes = new runtime.vrm.core.HumanBone { Node = rightToes.Value };
             }
 
             var leftShoulder = GetOptionalHumanBoneNodeID(animator, HumanBodyBones.LeftShoulder);
             if (leftShoulder.HasValue)
             {
-                hb.LeftShoulder = new vrm.core.HumanBone { Node = leftShoulder.Value };
+                hb.LeftShoulder = new runtime.vrm.core.HumanBone { Node = leftShoulder.Value };
             }
 
             hb.LeftUpperArm.Node = GetRequiredHumanBoneNodeID(animator, HumanBodyBones.LeftUpperArm);
@@ -809,7 +811,7 @@ namespace com.github.hkrn
             var rightShoulder = GetOptionalHumanBoneNodeID(animator, HumanBodyBones.RightShoulder);
             if (rightShoulder.HasValue)
             {
-                hb.RightShoulder = new vrm.core.HumanBone { Node = rightShoulder.Value };
+                hb.RightShoulder = new runtime.vrm.core.HumanBone { Node = rightShoulder.Value };
             }
 
             hb.RightUpperArm.Node = GetRequiredHumanBoneNodeID(animator, HumanBodyBones.RightUpperArm);
@@ -818,187 +820,187 @@ namespace com.github.hkrn
             var leftThumbProximal = GetOptionalHumanBoneNodeID(animator, HumanBodyBones.LeftThumbProximal);
             if (leftThumbProximal.HasValue)
             {
-                hb.LeftThumbMetacarpal = new vrm.core.HumanBone { Node = leftThumbProximal.Value };
+                hb.LeftThumbMetacarpal = new runtime.vrm.core.HumanBone { Node = leftThumbProximal.Value };
             }
 
             var leftThumbIntermediate = GetOptionalHumanBoneNodeID(animator, HumanBodyBones.LeftThumbIntermediate);
             if (leftThumbIntermediate.HasValue)
             {
-                hb.LeftThumbProximal = new vrm.core.HumanBone { Node = leftThumbIntermediate.Value };
+                hb.LeftThumbProximal = new runtime.vrm.core.HumanBone { Node = leftThumbIntermediate.Value };
             }
 
             var leftThumbDistal = GetOptionalHumanBoneNodeID(animator, HumanBodyBones.LeftThumbDistal);
             if (leftThumbDistal.HasValue)
             {
-                hb.LeftThumbDistal = new vrm.core.HumanBone { Node = leftThumbDistal.Value };
+                hb.LeftThumbDistal = new runtime.vrm.core.HumanBone { Node = leftThumbDistal.Value };
             }
 
             var leftIndexProximal = GetOptionalHumanBoneNodeID(animator, HumanBodyBones.LeftIndexProximal);
             if (leftIndexProximal.HasValue)
             {
-                hb.LeftIndexProximal = new vrm.core.HumanBone { Node = leftIndexProximal.Value };
+                hb.LeftIndexProximal = new runtime.vrm.core.HumanBone { Node = leftIndexProximal.Value };
             }
 
             var leftIndexIntermediate = GetOptionalHumanBoneNodeID(animator, HumanBodyBones.LeftIndexIntermediate);
             if (leftIndexIntermediate.HasValue)
             {
-                hb.LeftIndexIntermediate = new vrm.core.HumanBone { Node = leftIndexIntermediate.Value };
+                hb.LeftIndexIntermediate = new runtime.vrm.core.HumanBone { Node = leftIndexIntermediate.Value };
             }
 
             var leftIndexDistal = GetOptionalHumanBoneNodeID(animator, HumanBodyBones.LeftIndexDistal);
             if (leftIndexDistal.HasValue)
             {
-                hb.LeftIndexDistal = new vrm.core.HumanBone { Node = leftIndexDistal.Value };
+                hb.LeftIndexDistal = new runtime.vrm.core.HumanBone { Node = leftIndexDistal.Value };
             }
 
             var leftMiddleProximal = GetOptionalHumanBoneNodeID(animator, HumanBodyBones.LeftMiddleProximal);
             if (leftMiddleProximal.HasValue)
             {
-                hb.LeftMiddleProximal = new vrm.core.HumanBone { Node = leftMiddleProximal.Value };
+                hb.LeftMiddleProximal = new runtime.vrm.core.HumanBone { Node = leftMiddleProximal.Value };
             }
 
             var leftMiddleIntermediate =
                 GetOptionalHumanBoneNodeID(animator, HumanBodyBones.LeftMiddleIntermediate);
             if (leftMiddleIntermediate.HasValue)
             {
-                hb.LeftMiddleIntermediate = new vrm.core.HumanBone { Node = leftMiddleIntermediate.Value };
+                hb.LeftMiddleIntermediate = new runtime.vrm.core.HumanBone { Node = leftMiddleIntermediate.Value };
             }
 
             var leftMiddleDistal = GetOptionalHumanBoneNodeID(animator, HumanBodyBones.LeftMiddleDistal);
             if (leftMiddleDistal.HasValue)
             {
-                hb.LeftMiddleDistal = new vrm.core.HumanBone { Node = leftMiddleDistal.Value };
+                hb.LeftMiddleDistal = new runtime.vrm.core.HumanBone { Node = leftMiddleDistal.Value };
             }
 
             var leftRingProximal = GetOptionalHumanBoneNodeID(animator, HumanBodyBones.LeftRingProximal);
             if (leftRingProximal.HasValue)
             {
-                hb.LeftRingProximal = new vrm.core.HumanBone { Node = leftRingProximal.Value };
+                hb.LeftRingProximal = new runtime.vrm.core.HumanBone { Node = leftRingProximal.Value };
             }
 
             var leftRingIntermediate = GetOptionalHumanBoneNodeID(animator, HumanBodyBones.LeftRingIntermediate);
             if (leftRingIntermediate.HasValue)
             {
-                hb.LeftRingIntermediate = new vrm.core.HumanBone { Node = leftRingIntermediate.Value };
+                hb.LeftRingIntermediate = new runtime.vrm.core.HumanBone { Node = leftRingIntermediate.Value };
             }
 
             var leftRingDistal = GetOptionalHumanBoneNodeID(animator, HumanBodyBones.LeftRingDistal);
             if (leftRingDistal.HasValue)
             {
-                hb.LeftRingDistal = new vrm.core.HumanBone { Node = leftRingDistal.Value };
+                hb.LeftRingDistal = new runtime.vrm.core.HumanBone { Node = leftRingDistal.Value };
             }
 
             var leftLittleProximal = GetOptionalHumanBoneNodeID(animator, HumanBodyBones.LeftLittleProximal);
             if (leftLittleProximal.HasValue)
             {
-                hb.LeftLittleProximal = new vrm.core.HumanBone { Node = leftLittleProximal.Value };
+                hb.LeftLittleProximal = new runtime.vrm.core.HumanBone { Node = leftLittleProximal.Value };
             }
 
             var leftLittleIntermediate =
                 GetOptionalHumanBoneNodeID(animator, HumanBodyBones.LeftLittleIntermediate);
             if (leftLittleIntermediate.HasValue)
             {
-                hb.LeftLittleIntermediate = new vrm.core.HumanBone { Node = leftLittleIntermediate.Value };
+                hb.LeftLittleIntermediate = new runtime.vrm.core.HumanBone { Node = leftLittleIntermediate.Value };
             }
 
             var leftLittleDistal = GetOptionalHumanBoneNodeID(animator, HumanBodyBones.LeftLittleDistal);
             if (leftLittleDistal.HasValue)
             {
-                hb.LeftLittleDistal = new vrm.core.HumanBone { Node = leftLittleDistal.Value };
+                hb.LeftLittleDistal = new runtime.vrm.core.HumanBone { Node = leftLittleDistal.Value };
             }
 
             var rightThumbProximal = GetOptionalHumanBoneNodeID(animator, HumanBodyBones.RightThumbProximal);
             if (rightThumbProximal.HasValue)
             {
-                hb.RightThumbMetacarpal = new vrm.core.HumanBone { Node = rightThumbProximal.Value };
+                hb.RightThumbMetacarpal = new runtime.vrm.core.HumanBone { Node = rightThumbProximal.Value };
             }
 
             var rightThumbIntermediate =
                 GetOptionalHumanBoneNodeID(animator, HumanBodyBones.RightThumbIntermediate);
             if (rightThumbIntermediate.HasValue)
             {
-                hb.RightThumbProximal = new vrm.core.HumanBone { Node = rightThumbIntermediate.Value };
+                hb.RightThumbProximal = new runtime.vrm.core.HumanBone { Node = rightThumbIntermediate.Value };
             }
 
             var rightThumbDistal = GetOptionalHumanBoneNodeID(animator, HumanBodyBones.RightThumbDistal);
             if (rightThumbDistal.HasValue)
             {
-                hb.RightThumbDistal = new vrm.core.HumanBone { Node = rightThumbDistal.Value };
+                hb.RightThumbDistal = new runtime.vrm.core.HumanBone { Node = rightThumbDistal.Value };
             }
 
             var rightIndexProximal = GetOptionalHumanBoneNodeID(animator, HumanBodyBones.RightIndexProximal);
             if (rightIndexProximal.HasValue)
             {
-                hb.RightIndexProximal = new vrm.core.HumanBone { Node = rightIndexProximal.Value };
+                hb.RightIndexProximal = new runtime.vrm.core.HumanBone { Node = rightIndexProximal.Value };
             }
 
             var rightIndexIntermediate =
                 GetOptionalHumanBoneNodeID(animator, HumanBodyBones.RightIndexIntermediate);
             if (rightIndexIntermediate.HasValue)
             {
-                hb.RightIndexIntermediate = new vrm.core.HumanBone { Node = rightIndexIntermediate.Value };
+                hb.RightIndexIntermediate = new runtime.vrm.core.HumanBone { Node = rightIndexIntermediate.Value };
             }
 
             var rightIndexDistal = GetOptionalHumanBoneNodeID(animator, HumanBodyBones.RightIndexDistal);
             if (rightIndexDistal.HasValue)
             {
-                hb.RightIndexDistal = new vrm.core.HumanBone { Node = rightIndexDistal.Value };
+                hb.RightIndexDistal = new runtime.vrm.core.HumanBone { Node = rightIndexDistal.Value };
             }
 
             var rightMiddleProximal = GetOptionalHumanBoneNodeID(animator, HumanBodyBones.RightMiddleProximal);
             if (rightMiddleProximal.HasValue)
             {
-                hb.RightMiddleProximal = new vrm.core.HumanBone { Node = rightMiddleProximal.Value };
+                hb.RightMiddleProximal = new runtime.vrm.core.HumanBone { Node = rightMiddleProximal.Value };
             }
 
             var rightMiddleIntermediate =
                 GetOptionalHumanBoneNodeID(animator, HumanBodyBones.RightMiddleIntermediate);
             if (rightMiddleIntermediate.HasValue)
             {
-                hb.RightMiddleIntermediate = new vrm.core.HumanBone { Node = rightMiddleIntermediate.Value };
+                hb.RightMiddleIntermediate = new runtime.vrm.core.HumanBone { Node = rightMiddleIntermediate.Value };
             }
 
             var rightMiddleDistal = GetOptionalHumanBoneNodeID(animator, HumanBodyBones.RightMiddleDistal);
             if (rightMiddleDistal.HasValue)
             {
-                hb.RightMiddleDistal = new vrm.core.HumanBone { Node = rightMiddleDistal.Value };
+                hb.RightMiddleDistal = new runtime.vrm.core.HumanBone { Node = rightMiddleDistal.Value };
             }
 
             var rightRingProximal = GetOptionalHumanBoneNodeID(animator, HumanBodyBones.RightRingProximal);
             if (rightRingProximal.HasValue)
             {
-                hb.RightRingProximal = new vrm.core.HumanBone { Node = rightRingProximal.Value };
+                hb.RightRingProximal = new runtime.vrm.core.HumanBone { Node = rightRingProximal.Value };
             }
 
             var rightRingIntermediate = GetOptionalHumanBoneNodeID(animator, HumanBodyBones.RightRingIntermediate);
             if (rightRingIntermediate.HasValue)
             {
-                hb.RightRingIntermediate = new vrm.core.HumanBone { Node = rightRingIntermediate.Value };
+                hb.RightRingIntermediate = new runtime.vrm.core.HumanBone { Node = rightRingIntermediate.Value };
             }
 
             var rightRingDistal = GetOptionalHumanBoneNodeID(animator, HumanBodyBones.RightRingDistal);
             if (rightRingDistal.HasValue)
             {
-                hb.RightRingDistal = new vrm.core.HumanBone { Node = rightRingDistal.Value };
+                hb.RightRingDistal = new runtime.vrm.core.HumanBone { Node = rightRingDistal.Value };
             }
 
             var rightLittleProximal = GetOptionalHumanBoneNodeID(animator, HumanBodyBones.RightLittleProximal);
             if (rightLittleProximal.HasValue)
             {
-                hb.RightLittleProximal = new vrm.core.HumanBone { Node = rightLittleProximal.Value };
+                hb.RightLittleProximal = new runtime.vrm.core.HumanBone { Node = rightLittleProximal.Value };
             }
 
             var rightLittleIntermediate =
                 GetOptionalHumanBoneNodeID(animator, HumanBodyBones.RightLittleIntermediate);
             if (rightLittleIntermediate.HasValue)
             {
-                hb.RightLittleIntermediate = new vrm.core.HumanBone { Node = rightLittleIntermediate.Value };
+                hb.RightLittleIntermediate = new runtime.vrm.core.HumanBone { Node = rightLittleIntermediate.Value };
             }
 
             var rightLittleDistal = GetOptionalHumanBoneNodeID(animator, HumanBodyBones.RightLittleDistal);
             if (rightLittleDistal.HasValue)
             {
-                hb.RightLittleDistal = new vrm.core.HumanBone { Node = rightLittleDistal.Value };
+                hb.RightLittleDistal = new runtime.vrm.core.HumanBone { Node = rightLittleDistal.Value };
             }
         }
 
@@ -1036,11 +1038,11 @@ namespace com.github.hkrn
             return !string.IsNullOrEmpty(value);
         }
 
-        private void ExportExpression(ref vrm.core.Core core)
+        private void ExportExpression(ref runtime.vrm.core.Core core)
         {
 #if NVE_HAS_VRCHAT_AVATAR_SDK
             var avatarDescriptor = _gameObject.GetComponent<VRCAvatarDescriptor>();
-            core.Expressions = new vrm.core.Expressions
+            core.Expressions = new runtime.vrm.core.Expressions
             {
                 Preset =
                 {
@@ -1055,7 +1057,7 @@ namespace com.github.hkrn
                 }
             };
 #else
-                core.Expressions = new vrm.core.Expressions();
+                core.Expressions = new runtime.vrm.core.Expressions();
 #endif // NVE_HAS_VRCHAT_AVATAR_SDK
             var component = _gameObject.GetComponent<NdmfVrmExporterComponent>();
             if (component.expressionPresetHappyBlendShape.IsValid)
@@ -1139,22 +1141,22 @@ namespace com.github.hkrn
                 var item = ExportExpressionItem(property);
                 if (item == null)
                     continue;
-                core.Expressions.Custom ??= new Dictionary<gltf.UnicodeString, vrm.core.ExpressionItem>();
-                core.Expressions.Custom.Add(new gltf.UnicodeString(property.CanonicalExpressionName), item);
+                core.Expressions.Custom ??= new Dictionary<runtime.gltf.UnicodeString, runtime.vrm.core.ExpressionItem>();
+                core.Expressions.Custom.Add(new runtime.gltf.UnicodeString(property.CanonicalExpressionName), item);
             }
         }
 
 #if NVE_HAS_VRCHAT_AVATAR_SDK
-        private void ExportLookAt(ref vrm.core.Core core)
+        private void ExportLookAt(ref runtime.vrm.core.Core core)
         {
             var descriptor = _gameObject.GetComponent<VRCAvatarDescriptor>();
             var animator = _gameObject.GetComponent<Animator>();
             var head = animator.GetBoneTransform(HumanBodyBones.Head);
             var headPosition = head.position - _gameObject.transform.position;
             var offsetFromHeadBone = descriptor.ViewPosition - headPosition;
-            core.LookAt = new vrm.core.LookAt
+            core.LookAt = new runtime.vrm.core.LookAt
             {
-                Type = vrm.core.LookAtType.Bone,
+                Type = runtime.vrm.core.LookAtType.Bone,
                 OffsetFromHeadBone = offsetFromHeadBone.ToVector3WithCoordinateSpace(),
             };
             var down = descriptor.customEyeLookSettings.eyesLookingDown;
@@ -1162,7 +1164,7 @@ namespace com.github.hkrn
             {
                 var leftAngles = down.left.eulerAngles;
                 var rightAngles = down.right.eulerAngles;
-                core.LookAt.RangeMapVerticalDown = new vrm.core.RangeMap
+                core.LookAt.RangeMapVerticalDown = new runtime.vrm.core.RangeMap
                 {
                     InputMaxValue = Math.Min(leftAngles.x, rightAngles.x),
                     OutputScale = 1.0f,
@@ -1174,7 +1176,7 @@ namespace com.github.hkrn
             {
                 var leftAngles = up.left.eulerAngles;
                 var rightAngles = up.right.eulerAngles;
-                core.LookAt.RangeMapVerticalUp = new vrm.core.RangeMap
+                core.LookAt.RangeMapVerticalUp = new runtime.vrm.core.RangeMap
                 {
                     InputMaxValue = Math.Min(leftAngles.x, rightAngles.x),
                     OutputScale = 1.0f,
@@ -1192,19 +1194,19 @@ namespace com.github.hkrn
             var leftRightAngles = left.right.eulerAngles;
             var rightLeftAngles = right.left.eulerAngles;
             var rightRightAngles = right.right.eulerAngles;
-            core.LookAt.RangeMapHorizontalInner = new vrm.core.RangeMap
+            core.LookAt.RangeMapHorizontalInner = new runtime.vrm.core.RangeMap
             {
                 InputMaxValue = Math.Min(leftLeftAngles.y, leftRightAngles.y),
                 OutputScale = 1.0f,
             };
-            core.LookAt.RangeMapHorizontalOuter = new vrm.core.RangeMap
+            core.LookAt.RangeMapHorizontalOuter = new runtime.vrm.core.RangeMap
             {
                 InputMaxValue = Math.Min(rightLeftAngles.y, rightRightAngles.y),
                 OutputScale = 1.0f,
             };
         }
 
-        private vrm.core.ExpressionItem? ExportExpressionViseme(VRCAvatarDescriptor descriptor,
+        private runtime.vrm.core.ExpressionItem? ExportExpressionViseme(VRCAvatarDescriptor descriptor,
             VRC_AvatarDescriptor.Viseme viseme)
         {
             if (descriptor.lipSync != VRC_AvatarDescriptor.LipSyncStyle.VisemeBlendShape)
@@ -1221,14 +1223,14 @@ namespace com.github.hkrn
 
             var blendShapeName = descriptor.VisemeBlendShapes[(int)viseme];
             var offset = descriptor.VisemeSkinnedMesh.sharedMesh.GetBlendShapeIndex(blendShapeName);
-            var item = new vrm.core.ExpressionItem
+            var item = new runtime.vrm.core.ExpressionItem
             {
-                MorphTargetBinds = new List<vrm.core.MorphTargetBind>
+                MorphTargetBinds = new List<runtime.vrm.core.MorphTargetBind>
                 {
                     new()
                     {
                         Node = nodeID.Value,
-                        Index = new gltf.ObjectID((uint)offset),
+                        Index = new runtime.gltf.ObjectID((uint)offset),
                         Weight = 1.0f,
                     }
                 }
@@ -1236,7 +1238,7 @@ namespace com.github.hkrn
             return item;
         }
 
-        private vrm.core.ExpressionItem? ExportExpressionEyelids(VRCAvatarDescriptor descriptor, int offset)
+        private runtime.vrm.core.ExpressionItem? ExportExpressionEyelids(VRCAvatarDescriptor descriptor, int offset)
         {
             if (!descriptor.enableEyeLook)
             {
@@ -1259,14 +1261,14 @@ namespace com.github.hkrn
             var blendShapeIndex = settings.eyelidsBlendshapes[offset];
             if (blendShapeIndex == -1)
                 return null;
-            var item = new vrm.core.ExpressionItem
+            var item = new runtime.vrm.core.ExpressionItem
             {
-                MorphTargetBinds = new List<vrm.core.MorphTargetBind>
+                MorphTargetBinds = new List<runtime.vrm.core.MorphTargetBind>
                 {
                     new()
                     {
                         Node = nodeID.Value,
-                        Index = new gltf.ObjectID((uint)blendShapeIndex),
+                        Index = new runtime.gltf.ObjectID((uint)blendShapeIndex),
                         Weight = 1.0f,
                     }
                 }
@@ -1275,25 +1277,25 @@ namespace com.github.hkrn
         }
 #endif // NVE_HAS_VRCHAT_AVATAR_SDK
 
-        private vrm.core.ExpressionItem? ExportExpressionItem(VrmExpressionProperty property)
+        private runtime.vrm.core.ExpressionItem? ExportExpressionItem(VrmExpressionProperty property)
         {
             switch (property.baseType)
             {
                 case VrmExpressionProperty.BaseType.BlendShape:
                 {
                     if (_allMorphTargets.TryGetValue(property.blendShapeName!, out var value))
-                        return new vrm.core.ExpressionItem
+                        return new runtime.vrm.core.ExpressionItem
                         {
                             OverrideBlink = property.overrideBlink,
                             OverrideLookAt = property.overrideLookAt,
                             OverrideMouth = property.overrideMouth,
                             IsBinary = property.isBinary,
-                            MorphTargetBinds = new List<vrm.core.MorphTargetBind>
+                            MorphTargetBinds = new List<runtime.vrm.core.MorphTargetBind>
                             {
                                 new()
                                 {
                                     Node = value.Item1,
-                                    Index = new gltf.ObjectID((uint)value.Item2),
+                                    Index = new runtime.gltf.ObjectID((uint)value.Item2),
                                     Weight = 1.0f,
                                 }
                             }
@@ -1303,7 +1305,7 @@ namespace com.github.hkrn
                 }
                 case VrmExpressionProperty.BaseType.AnimationClip:
                 {
-                    var morphTargetBinds = new List<vrm.core.MorphTargetBind>();
+                    var morphTargetBinds = new List<runtime.vrm.core.MorphTargetBind>();
                     foreach (var binding in AnimationUtility.GetCurveBindings(property.blendShapeAnimationClip))
                     {
                         if (!binding.propertyName.StartsWith(VrmExpressionProperty.BlendShapeNamePrefix,
@@ -1322,10 +1324,10 @@ namespace com.github.hkrn
                                 continue;
                             }
 
-                            morphTargetBinds.Add(new vrm.core.MorphTargetBind
+                            morphTargetBinds.Add(new runtime.vrm.core.MorphTargetBind
                             {
                                 Node = value.Item1,
-                                Index = new gltf.ObjectID((uint)value.Item2),
+                                Index = new runtime.gltf.ObjectID((uint)value.Item2),
                                 Weight = keyframe.value * 0.01f,
                             });
                         }
@@ -1333,7 +1335,7 @@ namespace com.github.hkrn
 
                     if (morphTargetBinds.Count > 0)
                     {
-                        return new vrm.core.ExpressionItem
+                        return new runtime.vrm.core.ExpressionItem
                         {
                             OverrideBlink = property.overrideBlink,
                             OverrideLookAt = property.overrideLookAt,
@@ -1355,7 +1357,7 @@ namespace com.github.hkrn
 #if NVE_HAS_VRCHAT_AVATAR_SDK
         private void ConvertBoneCollider(VRCPhysBoneCollider collider,
             ref IList<VRCPhysBoneColliderBase> pbColliders,
-            ref IList<vrm.sb.Collider> colliders)
+            ref IList<runtime.vrm.sb.Collider> colliders)
         {
             var rootTransform = collider.GetRootTransform();
             var nodeID = FindTransformNodeID(rootTransform);
@@ -1374,12 +1376,12 @@ namespace com.github.hkrn
                     var height = (collider.height - radius * 2.0f) * 0.5f;
                     var offset = position + collider.rotation * new Vector3(0.0f, -height, 0.0f);
                     var tail = position + collider.rotation * new Vector3(0.0f, height, 0.0f);
-                    var capsuleCollider = new vrm.sb.Collider
+                    var capsuleCollider = new runtime.vrm.sb.Collider
                     {
                         Node = nodeID.Value,
-                        Shape = new vrm.sb.Shape
+                        Shape = new runtime.vrm.sb.Shape
                         {
-                            Capsule = new vrm.sb.Capsule
+                            Capsule = new runtime.vrm.sb.Capsule
                             {
                                 Offset = offset.ToVector3WithCoordinateSpace(),
                                 Radius = radius,
@@ -1389,12 +1391,12 @@ namespace com.github.hkrn
                     };
                     if (collider.insideBounds)
                     {
-                        var extendedCollider = new vrm.sb.ExtendedCollider
+                        var extendedCollider = new runtime.vrm.sb.ExtendedCollider
                         {
                             SpecVersion = "1.0",
-                            Shape = new vrm.sb.ExtendedShape
+                            Shape = new runtime.vrm.sb.ExtendedShape
                             {
-                                Capsule = new vrm.sb.ShapeCapsule
+                                Capsule = new runtime.vrm.sb.ShapeCapsule
                                 {
                                     Offset = offset.ToVector3WithCoordinateSpace(),
                                     Radius = radius,
@@ -1408,7 +1410,7 @@ namespace com.github.hkrn
                         capsuleCollider.Shape.Capsule.Radius = 0.0f;
                         capsuleCollider.Extensions ??= new Dictionary<string, JToken>();
                         capsuleCollider.Extensions.Add(VrmcSpringBoneExtendedCollider,
-                            vrm.Document.SaveAsNode(extendedCollider));
+                            runtime.vrm.Document.SaveAsNode(extendedCollider));
                         _extensionUsed.Add(VrmcSpringBoneExtendedCollider);
                     }
 
@@ -1419,24 +1421,24 @@ namespace com.github.hkrn
                 {
                     var offset = collider.position;
                     var normal = collider.axis;
-                    var extendedCollider = new vrm.sb.ExtendedCollider
+                    var extendedCollider = new runtime.vrm.sb.ExtendedCollider
                     {
                         SpecVersion = "1.0",
-                        Shape = new vrm.sb.ExtendedShape
+                        Shape = new runtime.vrm.sb.ExtendedShape
                         {
-                            Plane = new vrm.sb.ShapePlane
+                            Plane = new runtime.vrm.sb.ShapePlane
                             {
                                 Offset = offset.ToVector3WithCoordinateSpace(),
                                 Normal = normal.ToVector3WithCoordinateSpace(),
                             }
                         }
                     };
-                    var planeCollider = new vrm.sb.Collider
+                    var planeCollider = new runtime.vrm.sb.Collider
                     {
                         Node = nodeID.Value,
-                        Shape = new vrm.sb.Shape
+                        Shape = new runtime.vrm.sb.Shape
                         {
-                            Sphere = new vrm.sb.Sphere
+                            Sphere = new runtime.vrm.sb.Sphere
                             {
                                 Offset = offset.ToVector3WithCoordinateSpace() -
                                          (normal * FarDistance).ToVector3WithCoordinateSpace(),
@@ -1446,7 +1448,7 @@ namespace com.github.hkrn
                         Extensions = new Dictionary<string, JToken>(),
                     };
                     planeCollider.Extensions.Add(VrmcSpringBoneExtendedCollider,
-                        vrm.Document.SaveAsNode(extendedCollider));
+                        runtime.vrm.Document.SaveAsNode(extendedCollider));
                     colliders.Add(planeCollider);
                     _extensionUsed.Add(VrmcSpringBoneExtendedCollider);
                     break;
@@ -1455,12 +1457,12 @@ namespace com.github.hkrn
                 {
                     var offset = collider.position;
                     var radius = collider.radius;
-                    var sphereCollider = new vrm.sb.Collider
+                    var sphereCollider = new runtime.vrm.sb.Collider
                     {
                         Node = nodeID.Value,
-                        Shape = new vrm.sb.Shape
+                        Shape = new runtime.vrm.sb.Shape
                         {
-                            Sphere = new vrm.sb.Sphere
+                            Sphere = new runtime.vrm.sb.Sphere
                             {
                                 Offset = offset.ToVector3WithCoordinateSpace(),
                                 Radius = radius,
@@ -1469,12 +1471,12 @@ namespace com.github.hkrn
                     };
                     if (collider.insideBounds)
                     {
-                        var extendedCollider = new vrm.sb.ExtendedCollider
+                        var extendedCollider = new runtime.vrm.sb.ExtendedCollider
                         {
                             SpecVersion = "1.0",
-                            Shape = new vrm.sb.ExtendedShape
+                            Shape = new runtime.vrm.sb.ExtendedShape
                             {
-                                Sphere = new vrm.sb.ShapeSphere
+                                Sphere = new runtime.vrm.sb.ShapeSphere
                                 {
                                     Offset = offset.ToVector3WithCoordinateSpace(),
                                     Radius = radius,
@@ -1486,7 +1488,7 @@ namespace com.github.hkrn
                         sphereCollider.Shape.Sphere.Radius = 0.0f;
                         sphereCollider.Extensions ??= new Dictionary<string, JToken>();
                         sphereCollider.Extensions.Add(VrmcSpringBoneExtendedCollider,
-                            vrm.Document.SaveAsNode(extendedCollider));
+                            runtime.vrm.Document.SaveAsNode(extendedCollider));
                         _extensionUsed.Add(VrmcSpringBoneExtendedCollider);
                     }
 
@@ -1502,18 +1504,18 @@ namespace com.github.hkrn
 
         private static void ConvertColliderGroup(VRCPhysBone pb,
             IImmutableList<VRCPhysBoneColliderBase> pbColliders,
-            ref IList<vrm.sb.ColliderGroup> colliderGroups)
+            ref IList<runtime.vrm.sb.ColliderGroup> colliderGroups)
         {
             var colliders = (from collider in pb.colliders
                 select pbColliders.IndexOf(collider)
                 into index
                 where index != -1
-                select new gltf.ObjectID((uint)index)).ToList();
+                select new runtime.gltf.ObjectID((uint)index)).ToList();
             if (colliders.Count <= 0)
                 return;
-            var colliderGroup = new vrm.sb.ColliderGroup
+            var colliderGroup = new runtime.vrm.sb.ColliderGroup
             {
-                Name = new gltf.UnicodeString(pb.name),
+                Name = new runtime.gltf.UnicodeString(pb.name),
                 Colliders = colliders,
             };
             colliderGroups.Add(colliderGroup);
@@ -1599,7 +1601,7 @@ namespace com.github.hkrn
 
         private void ConvertSpringBone(VRCPhysBone pb, NdmfVrmExporterComponent component,
             IImmutableList<VRCPhysBoneColliderBase> pbColliders,
-            IImmutableList<vrm.sb.ColliderGroup> colliderGroups, ref IList<vrm.sb.Spring> springs)
+            IImmutableList<runtime.vrm.sb.ColliderGroup> colliderGroups, ref IList<runtime.vrm.sb.Spring> springs)
         {
             var rootTransform = pb.GetRootTransform();
             var chains = new List<List<Transform>>
@@ -1645,10 +1647,10 @@ namespace com.github.hkrn
         private void ConvertSpringBoneInner(VRCPhysBone pb, NdmfVrmExporterComponent component, string name,
             IImmutableList<Transform> transforms,
             IImmutableList<VRCPhysBoneColliderBase> pbColliders,
-            IImmutableList<vrm.sb.ColliderGroup> colliderGroups, ref IList<vrm.sb.Spring> springs)
+            IImmutableList<runtime.vrm.sb.ColliderGroup> colliderGroups, ref IList<runtime.vrm.sb.Spring> springs)
         {
             var rootTransform = pb.GetRootTransform();
-            gltf.ObjectID? centerNode = null;
+            runtime.gltf.ObjectID? centerNode = null;
             if (pb.immobileType == VRCPhysBoneBase.ImmobileType.World && Mathf.Approximately(pb.immobile, 1.0f) &&
                 pb.immobileCurve is not { length: > 0 })
             {
@@ -1684,7 +1686,7 @@ namespace com.github.hkrn
                         pullFactor = 1.0f;
                     }
 
-                    var joint = new vrm.sb.Joint
+                    var joint = new runtime.vrm.sb.Joint
                     {
                         Node = nodeID.Value,
                         HitRadius = hitRadius,
@@ -1700,7 +1702,7 @@ namespace com.github.hkrn
                     }
 
                     joint.Extensions ??= new Dictionary<string, JToken>();
-                    joint.Extensions.Add(VrmcSpringBoneLimit, vrm.Document.SaveAsNode(new vrm.sb.SpringLimit
+                    joint.Extensions.Add(VrmcSpringBoneLimit, runtime.vrm.Document.SaveAsNode(new runtime.vrm.sb.SpringLimit
                     {
                         SpecVersion = "1.0-draft",
                         Limit = limit,
@@ -1714,23 +1716,23 @@ namespace com.github.hkrn
                 select pbColliders.IndexOf(pbCollider)
                 into index
                 where index != -1
-                select new gltf.ObjectID((uint)index)).ToList();
+                select new runtime.gltf.ObjectID((uint)index)).ToList();
 
             var groupID = 0;
-            var newColliderGroups = new HashSet<gltf.ObjectID>();
+            var newColliderGroups = new HashSet<runtime.gltf.ObjectID>();
             foreach (var group in colliderGroups)
             {
                 if (colliders.Any(id => group.Colliders.IndexOf(id) != -1))
                 {
-                    newColliderGroups.Add(new gltf.ObjectID((uint)groupID));
+                    newColliderGroups.Add(new runtime.gltf.ObjectID((uint)groupID));
                 }
 
                 groupID++;
             }
 
-            var spring = new vrm.sb.Spring
+            var spring = new runtime.vrm.sb.Spring
             {
-                Name = new gltf.UnicodeString(name),
+                Name = new runtime.gltf.UnicodeString(name),
                 Center = centerNode,
                 ColliderGroups = newColliderGroups.Count > 0 ? newColliderGroups.ToList() : null,
                 Joints = joints.Where(joint => joint != null).Select(joint => joint!).ToList(),
@@ -1738,16 +1740,16 @@ namespace com.github.hkrn
             springs.Add(spring);
         }
 
-        private static vrm.sb.Limit? ConvertSpringLimit(VRCPhysBone pb, DepthRatio depthRatio)
+        private static runtime.vrm.sb.Limit? ConvertSpringLimit(VRCPhysBone pb, DepthRatio depthRatio)
         {
-            vrm.sb.Limit? limit = null;
+            runtime.vrm.sb.Limit? limit = null;
             switch (pb.limitType)
             {
                 case VRCPhysBoneBase.LimitType.Angle:
                 {
-                    limit = new vrm.sb.Limit
+                    limit = new runtime.vrm.sb.Limit
                     {
-                        Cone = new vrm.sb.ConeLimit
+                        Cone = new runtime.vrm.sb.ConeLimit
                         {
                             Angle = Mathf.Deg2Rad * EvaluateCurve(pb.maxAngleXCurve, pb.maxAngleX, depthRatio),
                             Rotation = Quaternion.Euler(pb.limitRotation).ToQuaternionWithCoordinateSpace(),
@@ -1757,9 +1759,9 @@ namespace com.github.hkrn
                 }
                 case VRCPhysBoneBase.LimitType.Hinge:
                 {
-                    limit = new vrm.sb.Limit
+                    limit = new runtime.vrm.sb.Limit
                     {
-                        Hinge = new vrm.sb.HingeLimit
+                        Hinge = new runtime.vrm.sb.HingeLimit
                         {
                             Angle = Mathf.Deg2Rad * EvaluateCurve(pb.maxAngleXCurve, pb.maxAngleX, depthRatio),
                             Rotation = Quaternion.Euler(pb.limitRotation).ToQuaternionWithCoordinateSpace(),
@@ -1769,9 +1771,9 @@ namespace com.github.hkrn
                 }
                 case VRCPhysBoneBase.LimitType.Polar:
                 {
-                    limit = new vrm.sb.Limit
+                    limit = new runtime.vrm.sb.Limit
                     {
-                        Spherical = new vrm.sb.SphericalLimit
+                        Spherical = new runtime.vrm.sb.SphericalLimit
                         {
                             Pitch = Mathf.Deg2Rad * EvaluateCurve(pb.maxAngleXCurve, pb.maxAngleX, depthRatio),
                             Yaw = Mathf.Deg2Rad * EvaluateCurve(pb.maxAngleZCurve, pb.maxAngleZ, depthRatio),
@@ -1806,17 +1808,17 @@ namespace com.github.hkrn
             };
         }
 
-        private gltf.ObjectID GetRequiredHumanBoneNodeID(Animator animator, HumanBodyBones bone)
+        private runtime.gltf.ObjectID GetRequiredHumanBoneNodeID(Animator animator, HumanBodyBones bone)
         {
             return _transformNodeIDs[animator.GetBoneTransform(bone)];
         }
 
-        private gltf.ObjectID? GetOptionalHumanBoneNodeID(Animator animator, HumanBodyBones bone)
+        private runtime.gltf.ObjectID? GetOptionalHumanBoneNodeID(Animator animator, HumanBodyBones bone)
         {
             return FindTransformNodeID(animator.GetBoneTransform(bone));
         }
 
-        private gltf.ObjectID? FindTransformNodeID(Transform transform)
+        private runtime.gltf.ObjectID? FindTransformNodeID(Transform transform)
         {
             return transform && _transformNodeIDs.TryGetValue(transform, out var nodeID) ? nodeID : null;
         }
@@ -1824,8 +1826,8 @@ namespace com.github.hkrn
         private readonly GameObject _gameObject;
         private readonly IAssetSaver _assetSaver;
         private readonly ILogger _logger;
-        private readonly IImmutableDictionary<string, (gltf.ObjectID, int)> _allMorphTargets;
-        private readonly IImmutableDictionary<Transform, gltf.ObjectID> _transformNodeIDs;
+        private readonly IImmutableDictionary<string, (runtime.gltf.ObjectID, int)> _allMorphTargets;
+        private readonly IImmutableDictionary<Transform, runtime.gltf.ObjectID> _transformNodeIDs;
         private readonly ISet<string> _extensionUsed;
     }
 }

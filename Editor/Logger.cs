@@ -2,7 +2,11 @@
 // SPDX-License-Identifier: MPL-2.0
 
 // ReSharper disable once CheckNamespace
-namespace com.github.hkrn
+
+using com.github.hkrn.nve.runtime;
+
+// ReSharper disable once CheckNamespace
+namespace com.github.hkrn.nve.editor
 {
     public class UnityConsoleLogger : ILogger
     {

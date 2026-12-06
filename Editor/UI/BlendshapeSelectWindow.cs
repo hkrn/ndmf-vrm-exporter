@@ -12,7 +12,8 @@ using UnityEditor;
 using UnityEditor.IMGUI.Controls;
 using UnityEngine;
 
-namespace com.github.hkrn.ui
+// ReSharper disable once CheckNamespace
+namespace com.github.hkrn.nve.editor.ui
 {
     internal class BlendshapeSelectWindow : EditorWindow
     {
