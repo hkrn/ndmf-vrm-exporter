@@ -9,9 +9,7 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using nadena.dev.ndmf;
-using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
-using Newtonsoft.Json.Serialization;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Animations;
@@ -20,7 +18,6 @@ using UnityEngine.Animations;
 using VRC.Dynamics;
 #endif // NVE_HAS_VRCHAT_AVATAR_SDK
 
-using Debug = UnityEngine.Debug;
 using Matrix4x4 = System.Numerics.Matrix4x4;
 using Quaternion = System.Numerics.Quaternion;
 using Vector4 = System.Numerics.Vector4;
@@ -37,8 +34,9 @@ namespace com.github.hkrn
 
         internal sealed class ScopedProfile : IDisposable
         {
-            public ScopedProfile(string name)
+            public ScopedProfile(string name, ILogger logger)
             {
+                _logger = logger;
                 _name = $"NDMFVRMExporter.{name}";
                 _sw = new Stopwatch();
                 _sw.Start();
@@ -53,11 +51,12 @@ namespace com.github.hkrn
             [Conditional("DEBUG")]
             private void WriteResult()
             {
-                Debug.Log($"{_name}: {_sw.ElapsedMilliseconds}ms");
+                _logger.Debug($"{_name}: {_sw.ElapsedMilliseconds}ms");
             }
 
             private readonly Stopwatch _sw;
             private readonly string _name;
+            private readonly ILogger _logger;
         }
 
         public sealed class MToonTexture
@@ -150,12 +149,13 @@ namespace com.github.hkrn
         }
 
         public NdmfVrmExporter(GameObject gameObject, IAssetSaver assetSaver,
-            IReadOnlyList<MaterialVariant> materialVariants)
+            IReadOnlyList<MaterialVariant> materialVariants, ILogger logger)
         {
             var packageJsonFile = File.ReadAllText($"Packages/{PackageJson.Name}/package.json");
             var packageJson = PackageJson.LoadFromString(packageJsonFile);
             _gameObject = gameObject;
             _assetSaver = assetSaver;
+            _logger = logger;
             _materialIDs = new Dictionary<Material, gltf.ObjectID>();
             _materialMToonTextures = new Dictionary<Material, MToonTexture>();
             _transformNodeIDs = new Dictionary<Transform, gltf.ObjectID>();
@@ -188,7 +188,7 @@ namespace com.github.hkrn
             {
                 Nodes = new List<gltf.ObjectID> { new(0) },
             });
-            _extensionsUsed = new SortedSet<string>();
+            _extensionsUsed = new SortedSet<string>(StringComparer.Ordinal);
             _materialExporter = new GltfMaterialExporter(_root, _exporter, _extensionsUsed);
         }
 
@@ -217,33 +217,33 @@ namespace com.github.hkrn
             _transformNodeNames.Add(rootTransform.name);
             nodes.Add(rootNode);
             var component = _gameObject.GetComponent<NdmfVrmExporterComponent>();
-            using (var _ = new ScopedProfile(nameof(RetrieveAllTransforms)))
+            using (var _ = new ScopedProfile(nameof(RetrieveAllTransforms), _logger))
             {
                 RetrieveAllTransforms(rootTransform, component.makeAllNodeNamesUnique);
             }
 
-            using (var _ = new ScopedProfile(nameof(RetrieveAllNodes)))
+            using (var _ = new ScopedProfile(nameof(RetrieveAllNodes), _logger))
             {
                 RetrieveAllNodes(rootTransform);
             }
 
-            using (var _ = new ScopedProfile(nameof(RetrieveAllMeshRenderers)))
+            using (var _ = new ScopedProfile(nameof(RetrieveAllMeshRenderers), _logger))
             {
                 RetrieveAllMeshRenderers(rootTransform, component);
             }
 
-            using (var _ = new ScopedProfile(nameof(ConvertAllMaterialVariants)))
+            using (var _ = new ScopedProfile(nameof(ConvertAllMaterialVariants), _logger))
             {
                 ConvertAllMaterialVariants(component);
             }
 
             if (!string.IsNullOrEmpty(component.ktxToolPath) && File.Exists(component.ktxToolPath))
             {
-                using var _ = new ScopedProfile(nameof(ConvertAllTexturesToKtx));
+                using var _ = new ScopedProfile(nameof(ConvertAllTexturesToKtx), _logger);
                 ConvertAllTexturesToKtx(component.ktxToolPath!);
             }
 
-            using (var _ = new ScopedProfile(nameof(ExportAllVrmExtensions)))
+            using (var _ = new ScopedProfile(nameof(ExportAllVrmExtensions), _logger))
             {
                 ExportAllVrmExtensions();
             }
@@ -390,7 +390,7 @@ namespace com.github.hkrn
                     var renderer = mapping.Renderer;
                     if (!renderer)
                     {
-                        Debug.LogWarning(
+                        _logger.Warning(
                             $"Cannot convert material variant {variant.Name}:{mappingIndex} due to renderer is null");
                         continue;
                     }
@@ -399,7 +399,7 @@ namespace com.github.hkrn
                     var node = _root.Nodes![(int)nodeID.ID];
                     if (!node.Mesh.HasValue)
                     {
-                        Debug.LogWarning(
+                        _logger.Warning(
                             $"Cannot convert material variant {variant.Name}:{mappingIndex} due to mesh is none");
                         continue;
                     }
@@ -525,7 +525,7 @@ namespace com.github.hkrn
                     var key = Regex.Unescape(item.ToString()).Trim('"');
                     if (!allMorphTargets.TryAdd(key, (nodeID, index)))
                     {
-                        Debug.LogWarning($"Morph target {key} is duplicated and ignored");
+                        _logger.Warning($"Morph target {key} is duplicated and ignored");
                     }
 
                     index++;
@@ -533,7 +533,7 @@ namespace com.github.hkrn
             }
 
             var vrmExporter =
-                new VrmRootExporter(_gameObject, _assetSaver, _transformNodeIDs, allMorphTargets, _extensionsUsed);
+                new VrmRootExporter(_gameObject, _assetSaver, _logger, _transformNodeIDs, allMorphTargets, _extensionsUsed);
             var thumbnailImage = gltf.ObjectID.Null;
             var component = _gameObject.GetComponent<NdmfVrmExporterComponent>();
             if (component.thumbnail)
@@ -544,7 +544,7 @@ namespace com.github.hkrn
                     var name = $"VRM_Core_Meta_Thumbnail_{AssetPathUtils.TrimCloneSuffix(component.name)}";
                     var textureUnit =
                         GltfMaterialExporter.ExportTextureUnit(thumbnail, name, TextureFormat.RGB24, ColorSpace.Gamma,
-                            null, true);
+                            null, true, _logger);
                     thumbnailImage = _exporter.CreateSampledTexture(_root, textureUnit);
                 }
             }
@@ -647,7 +647,7 @@ namespace com.github.hkrn
 
         private void ConvertAllTexturesToKtx(string ktxToolPath)
         {
-            using var _ = new ScopedProfile($"{nameof(ConvertAllTexturesToKtx)}");
+            using var _ = new ScopedProfile($"{nameof(ConvertAllTexturesToKtx)}", _logger);
             var builder = new KtxConverterBuilder(ktxToolPath);
             var basePath = AssetPathUtils.GetBasePath(_gameObject, FileUtil.GetUniqueTempPathInProject());
             var textureIndex = 0;
@@ -696,7 +696,7 @@ namespace com.github.hkrn
                     }
                     catch (Exception e)
                     {
-                        Debug.LogWarning(
+                        _logger.Warning(
                             $"Failed to convert KTX file (name={texture.Name}, sourceID={source.ID}): {e}");
                     }
                 }
@@ -718,13 +718,13 @@ namespace com.github.hkrn
                     }
                     else if (child.gameObject.activeInHierarchy)
                     {
-                        Debug.LogWarning($"Cannot find {child} of transform");
+                        _logger.Warning($"Cannot find {child} of transform");
                     }
                 }
             }
             else if (parent.gameObject.activeInHierarchy)
             {
-                Debug.LogWarning($"Cannot find {parent} of transform");
+                _logger.Warning($"Cannot find {parent} of transform");
             }
         }
 
@@ -861,14 +861,14 @@ namespace com.github.hkrn
             NdmfVrmExporterComponent component, Transform parentTransform, SkinnedMeshRenderer? smr,
             ref gltf.node.Node node)
         {
-            using var _ = new ScopedProfile($"{nameof(RetrieveMesh)}({mesh.name})");
+            using var _ = new ScopedProfile($"{nameof(RetrieveMesh)}({mesh.name})", _logger);
             System.Numerics.Vector3[] positions, normals;
             gltf.exporter.JointUnit[] jointUnits;
             Vector4[] weights;
             if (smr)
             {
-                var resolver = new BoneResolver(parentTransform, smr!);
-                var boneWeights = smr!.sharedMesh.boneWeights;
+                var resolver = new BoneResolver(parentTransform, smr);
+                var boneWeights = smr.sharedMesh.boneWeights;
                 var index = 0;
                 jointUnits = new gltf.exporter.JointUnit[boneWeights.Length];
                 weights = new Vector4[boneWeights.Length];
@@ -935,7 +935,6 @@ namespace com.github.hkrn
                 Tangents = mesh.tangents.Select(item => item.ToVector4WithTangentSpace())
                     .ToArray(),
             };
-            var enableBakingAlphaMaskTexture = component.enableBakingAlphaMaskTexture;
 
             var numMaterials = materials.Length;
             if (numMaterials < mesh.subMeshCount)
@@ -1051,7 +1050,7 @@ namespace com.github.hkrn
             materialID = new gltf.ObjectID((uint)_root.Materials!.Count);
             var config = GltfMaterialExporter.CreateExportOverrides(_assetSaver, subMeshMaterial, component,
                 shaderName, ref isShaderLiltoon);
-            var material = _materialExporter.Export(subMeshMaterial, config);
+            var material = _materialExporter.Export(subMeshMaterial, config, _logger);
             if (isMToon)
             {
                 WrapMToonMaterial(subMeshMaterial, material);
@@ -1088,14 +1087,14 @@ namespace com.github.hkrn
             var shadeMultiplyTextureInner = subMeshMaterial.GetTexture(Shader.PropertyToID("_ShadeTex"));
             var shadeMultiplyTexture = shadeMultiplyTextureInner
                 ? _materialExporter.ExportTextureInfoMToon(subMeshMaterial, shadeMultiplyTextureInner,
-                    ColorSpace.Gamma, false)
+                    ColorSpace.Gamma, false, _logger)
                 : null;
             var shadingShiftTextureInner = subMeshMaterial.GetTexture(Shader.PropertyToID("_ShadingShiftTex"));
             vrm.mtoon.ShadingShiftTexture? shadingShiftTexture = null;
             if (shadingShiftTextureInner)
             {
                 var info = _materialExporter.ExportTextureInfoMToon(subMeshMaterial, shadingShiftTextureInner,
-                    ColorSpace.Linear, false)!;
+                    ColorSpace.Linear, false, _logger)!;
                 shadingShiftTexture = new vrm.mtoon.ShadingShiftTexture
                 {
                     Index = info.Index,
@@ -1107,23 +1106,23 @@ namespace com.github.hkrn
             var matcapTextureInner = subMeshMaterial.GetTexture(Shader.PropertyToID("_MatcapTex"));
             var matcapTexture = matcapTextureInner
                 ? _materialExporter.ExportTextureInfoMToon(subMeshMaterial, matcapTextureInner, ColorSpace.Gamma,
-                    false)
+                    false, _logger)
                 : null;
             var rimMultiplyTextureInner = subMeshMaterial.GetTexture(Shader.PropertyToID("_RimTex"));
             var rimMultiplyTexture = rimMultiplyTextureInner
                 ? _materialExporter.ExportTextureInfoMToon(subMeshMaterial, rimMultiplyTextureInner,
-                    ColorSpace.Gamma, false)
+                    ColorSpace.Gamma, false, _logger)
                 : null;
             var outlineWidthMultiplyTextureInner =
                 subMeshMaterial.GetTexture(Shader.PropertyToID("_OutlineWidthTex"));
             var outlineWidthMultiplyTexture = outlineWidthMultiplyTextureInner
                 ? _materialExporter.ExportTextureInfoMToon(subMeshMaterial, outlineWidthMultiplyTextureInner,
-                    ColorSpace.Linear, false)
+                    ColorSpace.Linear, false, _logger)
                 : null;
             var uvAnimationMaskTextureInner = subMeshMaterial.GetTexture(Shader.PropertyToID("_UvAnimMaskTex"));
             var uvAnimationMaskTexture = uvAnimationMaskTextureInner
                 ? _materialExporter.ExportTextureInfoMToon(subMeshMaterial, uvAnimationMaskTextureInner,
-                    ColorSpace.Linear, false)
+                    ColorSpace.Linear, false, _logger)
                 : null;
             var mtoon = new vrm.mtoon.MToon
             {
@@ -1164,6 +1163,7 @@ namespace com.github.hkrn
 
         private readonly GameObject _gameObject;
         private readonly IAssetSaver _assetSaver;
+        private readonly ILogger _logger;
         private readonly gltf.exporter.Exporter _exporter;
         private readonly gltf.Root _root;
         private readonly IDictionary<Material, gltf.ObjectID> _materialIDs;

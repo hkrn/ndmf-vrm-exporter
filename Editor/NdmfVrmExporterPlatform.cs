@@ -45,14 +45,22 @@ namespace com.github.hkrn
 
         public BuildUIElement CreateBuildUI() => new ui.NdmfVrmExporterBuildUI();
 
-        internal static readonly NdmfVrmExporterPlatform Instance = new();
+        internal static readonly NdmfVrmExporterPlatform Instance = new(new UnityConsoleLogger());
         internal Dictionary<BuildLocationKey, BuildLocationValue> LastBuildLocations { get; set; } = new();
         internal bool SkipExportingVrmFile { get; set; } = false;
+
+        internal NdmfVrmExporterPlatform(ILogger logger)
+        {
+            _logger = logger;
+        }
 
         public void InitBuildFromCommonAvatarInfo(BuildContext context, CommonAvatarInfo info)
         {
             context.GetState<NdmfVrmExporterBuildState>().CommonAvatarInfo = info;
+            context.GetState((_) => _logger);
         }
+
+        private readonly ILogger _logger;
     }
 }
 #endif // NVE_HAS_NDMF_PLATFORM_SUPPORT

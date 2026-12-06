@@ -6,7 +6,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Reflection;
 using System.Text;
 using nadena.dev.ndmf;
 using UnityEditor;
@@ -75,16 +74,17 @@ namespace com.github.hkrn
 
         private static void ExportVrmFilePass(BuildContext buildContext)
         {
+            var logger = GetLogger(buildContext);
             var avatarRootObject = buildContext.AvatarRootObject;
             if (!avatarRootObject.TryGetComponent<NdmfVrmExporterComponent>(out var component))
             {
-                Debug.LogWarning(Translator._("component.runtime.error.validation.not-attached"));
+                logger.Warning(Translator._("component.runtime.error.validation.not-attached"));
                 return;
             }
 
-            if (!component.enabled && buildContext.PlatformProvider != NdmfVrmExporterPlatform.Instance)
+            if (!component.enabled && buildContext.PlatformProvider.QualifiedName != NdmfVrmExporterPlatform.Instance.QualifiedName)
             {
-                Debug.LogWarning(Translator._("component.runtime.error.validation.not-enabled"));
+                logger.Warning(Translator._("component.runtime.error.validation.not-enabled"));
                 return;
             }
 
@@ -103,7 +103,7 @@ namespace com.github.hkrn
                 }
                 else
                 {
-                    Debug.Log(e.Message);
+                    logger.Info(e.Message);
                 }
             }
         }
@@ -111,11 +111,12 @@ namespace com.github.hkrn
         private static void RetrieveAllModularAvatarReactiveComponentsPass(BuildContext buildContext)
         {
 #if NVE_HAS_MODULAR_AVATAR
+            var logger = GetLogger(buildContext);
             if (buildContext.AvatarRootObject.TryGetComponent<NdmfVrmExporterComponent>(
                     out var ndmfVrmExporterComponent) &&
                 !ndmfVrmExporterComponent.enableKhrMaterialsVariants)
             {
-                Debug.Log("KHR_materials_variants will not be exported due to be disabled in VRM Exporter Description");
+                logger.Info("KHR_materials_variants will not be exported due to be disabled in VRM Exporter Description");
                 return;
             }
 
@@ -125,13 +126,13 @@ namespace com.github.hkrn
             {
                 if (!installer.enabled || !installer.TryGetComponent<ModularAvatarMenuItem>(out var menuItem))
                 {
-                    Debug.Log($"MA menu installer {installer.name} is not enabled or MA menu item is not attached");
+                    logger.Info($"MA menu installer {installer.name} is not enabled or MA menu item is not attached");
                     continue;
                 }
 
                 if (!menuItem.enabled)
                 {
-                    Debug.Log($"MA menu item {menuItem.name} is not enabled");
+                    logger.Info($"MA menu item {menuItem.name} is not enabled");
                     continue;
                 }
 
@@ -146,7 +147,7 @@ namespace com.github.hkrn
                         }
                         else if (child.TryGetComponent<ModularAvatarMaterialSetter>(out var materialSetter))
                         {
-                            MapMaterialSetterToVariants(materialSetter, name, ref variants);
+                            MapMaterialSetterToVariants(materialSetter, name, ref variants, logger);
                         }
                     }
                 }
@@ -156,7 +157,7 @@ namespace com.github.hkrn
                 }
                 else if (menuItem.TryGetComponent<ModularAvatarMaterialSetter>(out var materialSetter))
                 {
-                    MapMaterialSetterToVariants(materialSetter, null, ref variants);
+                    MapMaterialSetterToVariants(materialSetter, null, ref variants, logger);
                 }
             }
 
@@ -219,7 +220,7 @@ namespace com.github.hkrn
         }
 
         private static void MapMaterialSetterToVariants(ModularAvatarMaterialSetter materialSetter, string? name,
-            ref List<NdmfVrmExporter.MaterialVariant> variants)
+            ref List<NdmfVrmExporter.MaterialVariant> variants, ILogger logger)
         {
             var mappings = new Dictionary<Renderer, Material[]>();
             var variantName = materialSetter.gameObject.name;
@@ -233,7 +234,7 @@ namespace com.github.hkrn
                 var go = item.Object.Get(materialSetter);
                 if (!go.TryGetComponent<Renderer>(out var renderer))
                 {
-                    Debug.Log($"{go} in MaterialSwitchObject has no renderer");
+                    logger.Info($"{go} in MaterialSwitchObject has no renderer");
                     continue;
                 }
 
@@ -264,18 +265,19 @@ namespace com.github.hkrn
                     { Renderer = item.Key, Materials = item.Value.ToArray(), }).ToArray(),
             });
 #else
-            Debug.Log("Modular Avatar (>= 1.13) is not installed and will be skipped");
+            _logger.Info("Modular Avatar (>= 1.13) is not installed and will be skipped");
 #endif // NVE_HAS_MODULAR_AVATAR
         }
 
         private static void RetrieveAllLiCostumeChangerComponentsPass(BuildContext buildContext)
         {
+            var logger = GetLogger(buildContext);
 #if NVE_HAS_LILYCAL_INVENTORY
             if (buildContext.AvatarRootObject.TryGetComponent<NdmfVrmExporterComponent>(
                     out var ndmfVrmExporterComponent) &&
                 !ndmfVrmExporterComponent.enableKhrMaterialsVariants)
             {
-                Debug.Log("KHR_materials_variants will not be exported due to be disabled in VRM Exporter Description");
+                logger.Info("KHR_materials_variants will not be exported due to be disabled in VRM Exporter Description");
                 return;
             }
 
@@ -293,7 +295,7 @@ namespace com.github.hkrn
             {
                 if (!costumeChanger.enabled)
                 {
-                    Debug.Log($"LI CostumeChanger {costumeChanger.name} is disabled and will be skipped");
+                    logger.Info($"LI CostumeChanger {costumeChanger.name} is disabled and will be skipped");
                     continue;
                 }
 
@@ -338,7 +340,7 @@ namespace com.github.hkrn
 
                     if (!menuIsEnabled)
                     {
-                        Debug.Log($"LI MenuFolder {parentOverride.name} is disabled and will be skipped");
+                        logger.Info($"LI MenuFolder {parentOverride.name} is disabled and will be skipped");
                         continue;
                     }
 
@@ -387,7 +389,7 @@ namespace com.github.hkrn
 
             buildContext.GetState<List<NdmfVrmExporter.MaterialVariant>>().AddRange(variants);
 #else
-            Debug.Log("lilycalInventory is not installed and will be skipped");
+            logger.Info("lilycalInventory is not installed and will be skipped");
 #endif // NVE_HAS_LILYCAL_INVENTORY
         }
 
@@ -434,10 +436,11 @@ namespace com.github.hkrn
                 return;
             }
 
+            var logger = GetLogger(buildContext);
             var ro = buildContext.AvatarRootObject;
             var variants = buildContext.GetState<List<NdmfVrmExporter.MaterialVariant>>().AsReadOnly();
             using var stream = new MemoryStream();
-            using var exporter = new NdmfVrmExporter(ro, buildContext.AssetSaver, variants);
+            using var exporter = new NdmfVrmExporter(ro, buildContext.AssetSaver, variants, logger);
             var json = exporter.Export(stream);
             var bytes = stream.ToArray();
             var vrmFilePath = $"{baseOutputPath}.vrm";
@@ -532,6 +535,11 @@ namespace com.github.hkrn
         {
             return weight > 0.0 && (index < 0 || index >= bones.Length || !bones[index]);
         }
+
+        private static ILogger GetLogger(BuildContext buildContext)
+        {
+            return buildContext.GetState<ILogger>((_) => new UnityConsoleLogger());
+        }
     }
 
 #if NVE_HAS_AVATAR_OPTIMIZER
@@ -543,6 +551,7 @@ namespace com.github.hkrn
             protected override void CollectMutations(NdmfVrmExporterComponent component,
                 ComponentMutationsCollector collector)
             {
+                var logger = new UnityConsoleLogger();
                 var blendShapeNameToSmr = new Dictionary<string, SkinnedMeshRenderer>();
                 VrmExpressionPropertyUtil.RetrieveAllBlendShapes(component.transform, (name, smr, props) =>
                 {
@@ -550,7 +559,7 @@ namespace com.github.hkrn
                     {
                         if (smr != foundSmr)
                         {
-                            Debug.LogWarning($"Different SMR found: left={smr}, right={foundSmr}");
+                            logger.Warning($"Different SMR found: left={smr}, right={foundSmr}");
                         }
                     }
                     else

@@ -29,6 +29,7 @@ namespace System.Runtime.CompilerServices
 #endif
 /* NET5_0_OR_GREATER */
 
+// ReSharper disable once CheckNamespace
 namespace com.github.hkrn.gltf
 {
     using System.Numerics;

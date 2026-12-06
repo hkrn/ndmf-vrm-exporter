@@ -109,9 +109,9 @@ namespace com.github.hkrn
             _normalChannelMaterial = new Material(normalChannelShader);
         }
 
-        public gltf.material.Material Export(Material source, ExportOverrides overrides)
+        public gltf.material.Material Export(Material source, ExportOverrides overrides, ILogger logger)
         {
-            using var _ = new NdmfVrmExporter.ScopedProfile($"GltfMaterialExporter.Export({source.name})");
+            using var _ = new NdmfVrmExporter.ScopedProfile($"GltfMaterialExporter.Export({source.name})", logger);
             var alphaMode = overrides.AlphaMode;
             var alphaCutoff = overrides.AlphaCutoff;
             if (alphaMode == null)
@@ -144,13 +144,13 @@ namespace com.github.hkrn
             {
                 material.PbrMetallicRoughness.BaseColorTexture =
                     ExportTextureInfo(source, overrides.MainTexture, ColorSpace.Gamma, blitMaterial: null,
-                        needsBlit: false);
+                        needsBlit: false, logger);
             }
             else if (source.HasProperty(PropertyMainTex))
             {
                 var texture = source.GetTexture(PropertyMainTex);
                 material.PbrMetallicRoughness.BaseColorTexture =
-                    ExportTextureInfo(source, texture, ColorSpace.Gamma, blitMaterial: null, needsBlit: true);
+                    ExportTextureInfo(source, texture, ColorSpace.Gamma, blitMaterial: null, needsBlit: true, logger);
                 DecorateTextureTransform(source, PropertyMainTex, material.PbrMetallicRoughness.BaseColorTexture);
             }
 
@@ -167,7 +167,7 @@ namespace com.github.hkrn
                     }
                 }
 
-                ExportEmissionTexture(source, material);
+                ExportEmissionTexture(source, material, logger);
             }
             else if (source.IsKeywordEnabled("_EMISSION"))
             {
@@ -180,7 +180,7 @@ namespace com.github.hkrn
                     AddEmissiveStrengthExtension(emissiveStrength, material);
                 }
 
-                ExportEmissionTexture(source, material);
+                ExportEmissionTexture(source, material, logger);
             }
 
             if (overrides.EnableNormalMap && source.HasProperty(PropertyBumpMap))
@@ -189,7 +189,7 @@ namespace com.github.hkrn
                 if (texture)
                 {
                     var info = ExportTextureInfo(source, texture, ColorSpace.Linear, _normalChannelMaterial,
-                        needsBlit: true);
+                        needsBlit: true, logger);
                     material.NormalTexture = new gltf.material.NormalTextureInfo
                     {
                         Index = info!.Index,
@@ -208,7 +208,7 @@ namespace com.github.hkrn
                 if (texture)
                 {
                     var info = ExportTextureInfo(source, texture, ColorSpace.Linear,
-                        _metalGlossOcclusionChannelSwapMaterial, needsBlit: true);
+                        _metalGlossOcclusionChannelSwapMaterial, needsBlit: true, logger);
                     material.OcclusionTexture = new gltf.material.OcclusionTextureInfo
                     {
                         Index = info!.Index,
@@ -225,7 +225,7 @@ namespace com.github.hkrn
             {
                 material.PbrMetallicRoughness.MetallicRoughnessTexture = ExportTextureInfo(source,
                     overrides.MetallicRoughnessTexture,
-                    ColorSpace.Linear, _metalGlossChannelSwapMaterial, needsBlit: false);
+                    ColorSpace.Linear, _metalGlossChannelSwapMaterial, needsBlit: false, logger);
                 material.PbrMetallicRoughness.RoughnessFactor = overrides.RoughnessFactor!.Value;
                 material.PbrMetallicRoughness.MetallicFactor = overrides.MetallicFactor!.Value;
             }
@@ -236,7 +236,7 @@ namespace com.github.hkrn
                 {
                     material.PbrMetallicRoughness.MetallicRoughnessTexture =
                         ExportTextureInfo(source, texture, ColorSpace.Linear, _metalGlossChannelSwapMaterial,
-                            needsBlit: true);
+                            needsBlit: true, logger);
                     material.PbrMetallicRoughness.MetallicFactor = 1.0f;
                     material.PbrMetallicRoughness.RoughnessFactor = 1.0f;
                     DecorateTextureTransform(source, PropertyMetallicGlossMap,
@@ -258,14 +258,14 @@ namespace com.github.hkrn
                 if (overrides.SpecularTexture)
                 {
                     specularTexture = ExportTextureInfo(source, overrides.SpecularTexture, ColorSpace.Linear,
-                        _metalGlossChannelSwapMaterial, needsBlit: true);
+                        _metalGlossChannelSwapMaterial, needsBlit: true, logger);
                 }
 
                 gltf.material.TextureInfo? specularColorTexture = null;
                 if (overrides.SpecularColorTexture)
                 {
                     specularColorTexture = ExportTextureInfo(source, overrides.SpecularColorTexture, ColorSpace.Gamma,
-                        _metalGlossChannelSwapMaterial, needsBlit: true);
+                        _metalGlossChannelSwapMaterial, needsBlit: true, logger);
                 }
 
                 var specular = new gltf.extensions.KhrMaterialsSpecular
@@ -301,7 +301,7 @@ namespace com.github.hkrn
                 {
                     TransmissionFactor = overrides.TransmissionFactor,
                     TransmissionTexture = ExportTextureInfo(source, overrides.TransmissionTexture, ColorSpace.Linear,
-                        _metalGlossChannelSwapMaterial, needsBlit: false),
+                        _metalGlossChannelSwapMaterial, needsBlit: false, logger),
                 };
                 material.Extensions ??= new Dictionary<string, JToken>();
                 material.Extensions.Add(gltf.extensions.KhrMaterialsTransmission.Name,
@@ -336,7 +336,7 @@ namespace com.github.hkrn
             var cull = overrides.CullMode.GetValueOrDefault(source.GetIntOrDefault(PropertyCullMode, 0));
             if (cull == CullModeFront)
             {
-                Debug.LogWarning($"Cull mode with Front is not supported due to glTF specification limit: {source}");
+                logger.Warning($"Cull mode with Front is not supported due to glTF specification limit: {source}");
             }
 
             material.DoubleSided = cull == CullModeNone;
@@ -443,15 +443,15 @@ namespace com.github.hkrn
         }
 
         internal gltf.material.TextureInfo? ExportTextureInfoMToon(Material material, Texture? texture,
-            ColorSpace cs, bool needsBlit)
+            ColorSpace cs, bool needsBlit, ILogger logger)
         {
-            return ExportTextureInfoInner(material, texture, cs, blitMaterial: null, needsBlit, mtoon: true);
+            return ExportTextureInfoInner(material, texture, cs, blitMaterial: null, needsBlit, mtoon: true, logger);
         }
 
         internal static gltf.exporter.SampledTextureUnit ExportTextureUnit(Texture texture, string name,
-            TextureFormat textureFormat, ColorSpace cs, Material? blitMaterial, bool needsBlit)
+            TextureFormat textureFormat, ColorSpace cs, Material? blitMaterial, bool needsBlit,  ILogger logger)
         {
-            using var _ = new NdmfVrmExporter.ScopedProfile($"ExportTextureUnit({name})");
+            using var _ = new NdmfVrmExporter.ScopedProfile($"ExportTextureUnit({name})", logger);
             byte[] bytes;
             if (needsBlit || GraphicsFormatUtility.IsCompressedFormat(texture.graphicsFormat))
             {
@@ -488,7 +488,7 @@ namespace com.github.hkrn
             var smoothnessTexture = subMeshMaterial.GetTexture(PropertySmoothnessTex) as Texture2D;
             var metallicGlossinessTexture = subMeshMaterial.GetTexture(PropertyMetallicGlossMap) as Texture2D;
             var roughnessFactor = 1.0f - smoothnessFactor;
-            if (smoothnessTexture && smoothnessTexture!.isReadable && metallicGlossinessTexture && metallicGlossinessTexture!.isReadable)
+            if (smoothnessTexture && smoothnessTexture.isReadable && metallicGlossinessTexture && metallicGlossinessTexture.isReadable)
             {
                 var width = smoothnessTexture.width;
                 var height = smoothnessTexture.height;
@@ -513,7 +513,7 @@ namespace com.github.hkrn
                 config.MetallicFactor = 1.0f;
                 config.RoughnessFactor = 1.0f;
             }
-            else if (metallicGlossinessTexture && metallicGlossinessTexture!.isReadable)
+            else if (metallicGlossinessTexture && metallicGlossinessTexture.isReadable)
             {
                 var width = metallicGlossinessTexture.width;
                 var height = metallicGlossinessTexture.height;
@@ -536,7 +536,7 @@ namespace com.github.hkrn
                 config.MetallicFactor = 1.0f;
                 config.RoughnessFactor = roughnessFactor;
             }
-            else if (smoothnessTexture && smoothnessTexture!.isReadable)
+            else if (smoothnessTexture && smoothnessTexture.isReadable)
             {
                 var width = smoothnessTexture.width;
                 var height = smoothnessTexture.height;
@@ -595,7 +595,7 @@ namespace com.github.hkrn
                 return;
             }
 
-            var width = mainTexture!.width;
+            var width = mainTexture.width;
             var height = mainTexture.height;
             var transmissionTexturePixels = new Color[width * height];
             var mainTexturePixels = mainTexture.GetPixels();
@@ -628,13 +628,13 @@ namespace com.github.hkrn
         }
 
         private gltf.material.TextureInfo? ExportTextureInfo(Material material, Texture? texture,
-            ColorSpace cs, Material? blitMaterial, bool needsBlit)
+            ColorSpace cs, Material? blitMaterial, bool needsBlit, ILogger logger)
         {
-            return ExportTextureInfoInner(material, texture, cs, blitMaterial, needsBlit, mtoon: false);
+            return ExportTextureInfoInner(material, texture, cs, blitMaterial, needsBlit, mtoon: false, logger);
         }
 
         private gltf.material.TextureInfo? ExportTextureInfoInner(Material material, Texture? texture,
-            ColorSpace cs, Material? blitMaterial, bool needsBlit, bool mtoon)
+            ColorSpace cs, Material? blitMaterial, bool needsBlit, bool mtoon, ILogger logger)
         {
             if (!texture || texture is null)
             {
@@ -650,7 +650,7 @@ namespace com.github.hkrn
                     name = $"VRM_MToon_{name}";
                 }
 
-                var textureUnit = ExportTextureUnit(texture, name, textureFormat, cs, blitMaterial, needsBlit);
+                var textureUnit = ExportTextureUnit(texture, name, textureFormat, cs, blitMaterial, needsBlit, logger);
                 textureID = _exporter.CreateSampledTexture(_root, textureUnit);
                 _textureIDs.Add(texture, textureID);
                 TextureMetadata.Add(textureID, new TextureItemMetadata
@@ -687,7 +687,7 @@ namespace com.github.hkrn
                 .ToVector3(ColorSpace.Gamma, ColorSpace.Linear);
         }
 
-        private void ExportEmissionTexture(Material source, gltf.material.Material material)
+        private void ExportEmissionTexture(Material source, gltf.material.Material material, ILogger logger)
         {
             if (!source.HasProperty(PropertyEmissionMap))
             {
@@ -696,7 +696,7 @@ namespace com.github.hkrn
 
             var texture = source.GetTexture(PropertyEmissionMap);
             material.EmissiveTexture =
-                ExportTextureInfo(source, texture, ColorSpace.Gamma, blitMaterial: null, needsBlit: true);
+                ExportTextureInfo(source, texture, ColorSpace.Gamma, blitMaterial: null, needsBlit: true, logger);
             DecorateTextureTransform(source, PropertyEmissionMap, material.EmissiveTexture);
         }
 
