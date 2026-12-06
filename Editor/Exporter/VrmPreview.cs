@@ -11,6 +11,7 @@ using System.Threading.Tasks;
 using com.github.hkrn.nve.runtime;
 using nadena.dev.ndmf;
 using nadena.dev.ndmf.preview;
+using com.github.hkrn.nve.runtime;
 using Newtonsoft.Json.Linq;
 using UnityEditor;
 using UnityEngine;
@@ -125,13 +126,13 @@ namespace com.github.hkrn.nve.editor
                     return;
                 }
 
-                asset!.hideFlags = HideFlags.HideAndDontSave;
+                asset.hideFlags = HideFlags.HideAndDontSave;
                 _saved.Add(asset);
             }
 
             public bool IsTemporaryAsset(Object? asset)
             {
-                if (!asset || _saved.Contains(asset!))
+                if (!asset || _saved.Contains(asset))
                 {
                     return true;
                 }
@@ -276,9 +277,9 @@ namespace com.github.hkrn.nve.editor
                 Textures = new List<runtime.gltf.material.Texture>(),
             };
             var exporter = new runtime.gltf.exporter.Exporter();
-            var logger = new UnityConsoleLogger();
             var extensionsUsed = new HashSet<string>();
             var materialExporter = new GltfMaterialExporter(root, exporter, extensionsUsed);
+            var logger = new UnityConsoleLogger();
             context.Observe(component, c => (c.enableMToonMatCap, c.enableMToonOutline, c.enableMToonRimLight,
                 c.enableBakingAlphaMaskTexture, c.enablePbrCompatibleConversion));
             foreach (var (_, proxy) in proxyPairs)
