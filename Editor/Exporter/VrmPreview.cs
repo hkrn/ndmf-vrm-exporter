@@ -10,9 +10,11 @@ using System.Linq;
 using System.Threading.Tasks;
 using nadena.dev.ndmf;
 using nadena.dev.ndmf.preview;
+using com.github.hkrn.nve.runtime;
 using Newtonsoft.Json.Linq;
 using UnityEditor;
 using UnityEngine;
+using ILogger = com.github.hkrn.nve.runtime.ILogger;
 using Object = UnityEngine.Object;
 
 // ReSharper disable once CheckNamespace
@@ -124,13 +126,13 @@ namespace com.github.hkrn.nve.editor
                     return;
                 }
 
-                asset!.hideFlags = HideFlags.HideAndDontSave;
+                asset.hideFlags = HideFlags.HideAndDontSave;
                 _saved.Add(asset);
             }
 
             public bool IsTemporaryAsset(Object? asset)
             {
-                if (!asset || _saved.Contains(asset!))
+                if (!asset || _saved.Contains(asset))
                 {
                     return true;
                 }
@@ -244,27 +246,28 @@ namespace com.github.hkrn.nve.editor
             var component = group.GetData<NdmfVrmExporterComponent>();
             var swappingMaterials = new Dictionary<Material, Material>();
             var assetSaver = new PreviewAssetSaver();
-            var root = new gltf.Root
+            var root = new runtime.gltf.Root
             {
-                Accessors = new List<gltf.accessor.Accessor>(),
-                Asset = new gltf.asset.Asset(),
-                Buffers = new List<gltf.buffer.Buffer>(),
-                BufferViews = new List<gltf.buffer.BufferView>(),
+                Accessors = new List<runtime.gltf.accessor.Accessor>(),
+                Asset = new runtime.gltf.asset.Asset(),
+                Buffers = new List<runtime.gltf.buffer.Buffer>(),
+                BufferViews = new List<runtime.gltf.buffer.BufferView>(),
                 Extensions = new Dictionary<string, JToken>(),
                 ExtensionsUsed = new List<string>(),
-                Images = new List<gltf.buffer.Image>(),
-                Materials = new List<gltf.material.Material>(),
-                Meshes = new List<gltf.mesh.Mesh>(),
-                Nodes = new List<gltf.node.Node>(),
-                Samplers = new List<gltf.material.Sampler>(),
-                Scenes = new List<gltf.scene.Scene>(),
-                Scene = new gltf.ObjectID(0),
-                Skins = new List<gltf.node.Skin>(),
-                Textures = new List<gltf.material.Texture>(),
+                Images = new List<runtime.gltf.buffer.Image>(),
+                Materials = new List<runtime.gltf.material.Material>(),
+                Meshes = new List<runtime.gltf.mesh.Mesh>(),
+                Nodes = new List<runtime.gltf.node.Node>(),
+                Samplers = new List<runtime.gltf.material.Sampler>(),
+                Scenes = new List<runtime.gltf.scene.Scene>(),
+                Scene = new runtime.gltf.ObjectID(0),
+                Skins = new List<runtime.gltf.node.Skin>(),
+                Textures = new List<runtime.gltf.material.Texture>(),
             };
-            var exporter = new gltf.exporter.Exporter();
+            var exporter = new runtime.gltf.exporter.Exporter();
             var extensionsUsed = new HashSet<string>();
             var materialExporter = new GltfMaterialExporter(root, exporter, extensionsUsed);
+            var logger = new UnityConsoleLogger();
             context.Observe(component, c => (c.enableMToonMatCap, c.enableMToonOutline, c.enableMToonRimLight,
                 c.enableBakingAlphaMaskTexture, c.enablePbrCompatibleConversion));
             foreach (var (_, proxy) in proxyPairs)
@@ -284,7 +287,7 @@ namespace com.github.hkrn.nve.editor
                     if (GltfMaterialExporter.IsLilToon(originalMaterial) && !isLiltoonPbr)
                     {
                         swappedMaterial =
-                            CreateMToonMaterial(assetSaver, component, originalMaterial, materialExporter);
+                            CreateMToonMaterial(assetSaver, component, originalMaterial, materialExporter, logger);
                     }
 #if NVE_HAS_UNITY_GLTF
                     else if (isLiltoonPbr)
@@ -306,7 +309,7 @@ namespace com.github.hkrn.nve.editor
         }
 
         private static Material CreateMToonMaterial(IAssetSaver assetSaver, NdmfVrmExporterComponent component,
-            Material originalMaterial, GltfMaterialExporter materialExporter)
+            Material originalMaterial, GltfMaterialExporter materialExporter, ILogger logger)
         {
             var swappedMaterial = new Material(Shader.Find("VRM10/MToon10"));
             var mainTexture = originalMaterial.HasProperty(PropertyMainTex)
@@ -316,9 +319,9 @@ namespace com.github.hkrn.nve.editor
             {
                 MainTexture = mainTexture,
                 MainTextureInfo =
-                    materialExporter.ExportTextureInfoMToon(originalMaterial, mainTexture, ColorSpace.Gamma, false),
+                    materialExporter.ExportTextureInfoMToon(originalMaterial, mainTexture, ColorSpace.Gamma, false, logger),
             };
-            var mtoon = VrmRootExporter.ExportMToon(component, assetSaver, originalMaterial, mtoonTexture,
+            var mtoon = VrmRootExporter.ExportMToon(component, assetSaver, logger, originalMaterial, mtoonTexture,
                 materialExporter);
             var mtoonContext = new VRM10.MToon10.MToon10Context(swappedMaterial)
             {
@@ -354,9 +357,9 @@ namespace com.github.hkrn.nve.editor
                 ParametricRimLiftFactor = mtoon.ParametricRimLiftFactor,
                 OutlineWidthMode = mtoon.OutlineWidthMode switch
                 {
-                    vrm.mtoon.OutlineWidthMode.None => VRM10.MToon10.MToon10OutlineMode.None,
-                    vrm.mtoon.OutlineWidthMode.ScreenCoordinates => VRM10.MToon10.MToon10OutlineMode.Screen,
-                    vrm.mtoon.OutlineWidthMode.WorldCoordinates => VRM10.MToon10.MToon10OutlineMode.World,
+                    runtime.vrm.mtoon.OutlineWidthMode.None => VRM10.MToon10.MToon10OutlineMode.None,
+                    runtime.vrm.mtoon.OutlineWidthMode.ScreenCoordinates => VRM10.MToon10.MToon10OutlineMode.Screen,
+                    runtime.vrm.mtoon.OutlineWidthMode.WorldCoordinates => VRM10.MToon10.MToon10OutlineMode.World,
                     _ => throw new ArgumentOutOfRangeException()
                 },
                 OutlineWidthFactor = mtoon.OutlineWidthFactor,
@@ -399,9 +402,9 @@ namespace com.github.hkrn.nve.editor
             {
                 AlphaMode = overrides.AlphaMode switch
                 {
-                    gltf.material.AlphaMode.Blend => GLTF.Schema.AlphaMode.BLEND,
-                    gltf.material.AlphaMode.Mask => GLTF.Schema.AlphaMode.MASK,
-                    gltf.material.AlphaMode.Opaque => GLTF.Schema.AlphaMode.OPAQUE,
+                    runtime.gltf.material.AlphaMode.Blend => GLTF.Schema.AlphaMode.BLEND,
+                    runtime.gltf.material.AlphaMode.Mask => GLTF.Schema.AlphaMode.MASK,
+                    runtime.gltf.material.AlphaMode.Opaque => GLTF.Schema.AlphaMode.OPAQUE,
                     _ => throw new ArgumentOutOfRangeException()
                 },
                 AlphaCutoff = overrides.AlphaCutoff.GetValueOrDefault(0.5f),
