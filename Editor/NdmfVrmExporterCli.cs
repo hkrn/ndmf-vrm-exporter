@@ -43,7 +43,7 @@ namespace com.github.hkrn.nve.editor
                 avatarRoot.name = avatarRoot.name[..^"(clone)".Length];
                 var exportPath = GetExportVrmFilePath(avatarRoot, directoryPath);
                 ExportVrmFile(avatarRoot, exportPath, context);
-                AssetDatabase.ImportAsset(exportPath);
+                AssetDatabase.ImportAsset(exportPath, ImportAssetOptions.ForceSynchronousImport);
                 var exportAsset = AssetDatabase.LoadAssetAtPath<DefaultAsset>(exportPath);
                 context.Result.Write(ObjectResolver.Describe(exportAsset));
                 return ExitCode.Success;
