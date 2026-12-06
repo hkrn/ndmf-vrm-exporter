@@ -5,15 +5,17 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using com.github.hkrn.nve.runtime;
 using nadena.dev.ndmf;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
 using UnityEngine.Experimental.Rendering;
 using UnityEngine.Rendering;
+using ILogger = com.github.hkrn.nve.runtime.ILogger;
 using Object = UnityEngine.Object;
 
 // ReSharper disable once CheckNamespace
-namespace com.github.hkrn
+namespace com.github.hkrn.nve.editor
 {
     internal sealed class GltfMaterialExporter
     {
@@ -27,7 +29,7 @@ namespace com.github.hkrn
             public Color? SpecularColorFactor { get; set; } // from lilToon PBR
             public Color? DiffuseTransmissionColorFactor { get; set; } // from lilToon PBR
             public Color? AttenuationColor { get; set; } // from lilToon PBR
-            public gltf.material.AlphaMode? AlphaMode { get; set; }
+            public runtime.gltf.material.AlphaMode? AlphaMode { get; set; }
             public float? AlphaCutoff { get; set; }
             public int? CullMode { get; set; }
             public float? EmissiveStrength { get; set; }
@@ -92,7 +94,7 @@ namespace com.github.hkrn
             return useReflection != 0 && specularToon == SpecularToonReal && reflectionBlendMode == ReflectionBlendModeAdd;
         }
 
-        public GltfMaterialExporter(gltf.Root root, gltf.exporter.Exporter exporter,
+        public GltfMaterialExporter(runtime.gltf.Root root, runtime.gltf.exporter.Exporter exporter,
             ISet<string> extensionsUsed)
         {
             var metalGlossChannelSwapShader = Resources.Load("MetalGlossChannelSwap", typeof(Shader)) as Shader;
@@ -101,15 +103,15 @@ namespace com.github.hkrn
             var normalChannelShader = Resources.Load("NormalChannel", typeof(Shader)) as Shader;
             _root = root;
             _exporter = exporter;
-            _textureIDs = new Dictionary<Texture, gltf.ObjectID>();
-            TextureMetadata = new Dictionary<gltf.ObjectID, TextureItemMetadata>();
+            _textureIDs = new Dictionary<Texture, runtime.gltf.ObjectID>();
+            TextureMetadata = new Dictionary<runtime.gltf.ObjectID, TextureItemMetadata>();
             _extensionsUsed = extensionsUsed;
             _metalGlossChannelSwapMaterial = new Material(metalGlossChannelSwapShader);
             _metalGlossOcclusionChannelSwapMaterial = new Material(metalGlossOcclusionChannelSwapShader);
             _normalChannelMaterial = new Material(normalChannelShader);
         }
 
-        public gltf.material.Material Export(Material source, ExportOverrides overrides, ILogger logger)
+        public runtime.gltf.material.Material Export(Material source, ExportOverrides overrides, ILogger logger)
         {
             using var _ = new NdmfVrmExporter.ScopedProfile($"GltfMaterialExporter.Export({source.name})", logger);
             var alphaMode = overrides.AlphaMode;
@@ -119,20 +121,20 @@ namespace com.github.hkrn
                 var renderType = source.GetTag("RenderType", true);
                 alphaMode = renderType switch
                 {
-                    "Transparent" => gltf.material.AlphaMode.Blend,
-                    "TransparentCutout" => gltf.material.AlphaMode.Mask,
-                    _ => gltf.material.AlphaMode.Opaque,
+                    "Transparent" => runtime.gltf.material.AlphaMode.Blend,
+                    "TransparentCutout" => runtime.gltf.material.AlphaMode.Mask,
+                    _ => runtime.gltf.material.AlphaMode.Opaque,
                 };
-                if (alphaMode == gltf.material.AlphaMode.Mask)
+                if (alphaMode == runtime.gltf.material.AlphaMode.Mask)
                 {
                     alphaCutoff = source.GetFloatOrDefault(PropertyCutoff, 0.0f);
                 }
             }
 
-            var material = new gltf.material.Material
+            var material = new runtime.gltf.material.Material
             {
-                Name = new gltf.UnicodeString(AssetPathUtils.TrimCloneSuffix(source.name)),
-                PbrMetallicRoughness = new gltf.material.PbrMetallicRoughness(),
+                Name = new runtime.gltf.UnicodeString(AssetPathUtils.TrimCloneSuffix(source.name)),
+                PbrMetallicRoughness = new runtime.gltf.material.PbrMetallicRoughness(),
                 AlphaMode = alphaMode,
                 AlphaCutoff = alphaCutoff
             };
@@ -190,7 +192,7 @@ namespace com.github.hkrn
                 {
                     var info = ExportTextureInfo(source, texture, ColorSpace.Linear, _normalChannelMaterial,
                         needsBlit: true, logger);
-                    material.NormalTexture = new gltf.material.NormalTextureInfo
+                    material.NormalTexture = new runtime.gltf.material.NormalTextureInfo
                     {
                         Index = info!.Index,
                         TexCoord = info.TexCoord,
@@ -209,7 +211,7 @@ namespace com.github.hkrn
                 {
                     var info = ExportTextureInfo(source, texture, ColorSpace.Linear,
                         _metalGlossOcclusionChannelSwapMaterial, needsBlit: true, logger);
-                    material.OcclusionTexture = new gltf.material.OcclusionTextureInfo
+                    material.OcclusionTexture = new runtime.gltf.material.OcclusionTextureInfo
                     {
                         Index = info!.Index,
                         TexCoord = info.TexCoord,
@@ -254,21 +256,21 @@ namespace com.github.hkrn
             if (overrides.SpecularFactor.HasValue)
             {
                 var colorFactor = overrides.SpecularColorFactor!.Value;
-                gltf.material.TextureInfo? specularTexture = null;
+                runtime.gltf.material.TextureInfo? specularTexture = null;
                 if (overrides.SpecularTexture)
                 {
                     specularTexture = ExportTextureInfo(source, overrides.SpecularTexture, ColorSpace.Linear,
                         _metalGlossChannelSwapMaterial, needsBlit: true, logger);
                 }
 
-                gltf.material.TextureInfo? specularColorTexture = null;
+                runtime.gltf.material.TextureInfo? specularColorTexture = null;
                 if (overrides.SpecularColorTexture)
                 {
                     specularColorTexture = ExportTextureInfo(source, overrides.SpecularColorTexture, ColorSpace.Gamma,
                         _metalGlossChannelSwapMaterial, needsBlit: true, logger);
                 }
 
-                var specular = new gltf.extensions.KhrMaterialsSpecular
+                var specular = new runtime.gltf.extensions.KhrMaterialsSpecular
                 {
                     SpecularFactor = overrides.SpecularFactor.Value,
                     SpecularTexture = specularTexture,
@@ -276,61 +278,61 @@ namespace com.github.hkrn
                     SpecularColorTexture = specularColorTexture,
                 };
                 material.Extensions ??= new Dictionary<string, JToken>();
-                material.Extensions.Add(gltf.extensions.KhrMaterialsSpecular.Name, gltf.Document.SaveAsNode(specular));
-                _extensionsUsed.Add(gltf.extensions.KhrMaterialsSpecular.Name);
+                material.Extensions.Add(runtime.gltf.extensions.KhrMaterialsSpecular.Name, runtime.gltf.Document.SaveAsNode(specular));
+                _extensionsUsed.Add(runtime.gltf.extensions.KhrMaterialsSpecular.Name);
             }
 
             if (overrides.DiffuseTransmissionFactor.HasValue)
             {
                 var transmissionColorFactor = overrides.DiffuseTransmissionColorFactor!.Value;
-                var specular = new gltf.extensions.KhrMaterialsDiffuseTransmission
+                var specular = new runtime.gltf.extensions.KhrMaterialsDiffuseTransmission
                 {
                     DiffuseTransmissionFactor = overrides.DiffuseTransmissionFactor.Value,
                     DiffuseTransmissionColorFactor = new System.Numerics.Vector3(transmissionColorFactor.r,
                         transmissionColorFactor.g, transmissionColorFactor.b),
                 };
                 material.Extensions ??= new Dictionary<string, JToken>();
-                material.Extensions.Add(gltf.extensions.KhrMaterialsDiffuseTransmission.Name,
-                    gltf.Document.SaveAsNode(specular));
-                _extensionsUsed.Add(gltf.extensions.KhrMaterialsDiffuseTransmission.Name);
+                material.Extensions.Add(runtime.gltf.extensions.KhrMaterialsDiffuseTransmission.Name,
+                    runtime.gltf.Document.SaveAsNode(specular));
+                _extensionsUsed.Add(runtime.gltf.extensions.KhrMaterialsDiffuseTransmission.Name);
             }
 
             if (overrides.TransmissionFactor.HasValue)
             {
-                var transmission = new gltf.extensions.KhrMaterialsTransmission
+                var transmission = new runtime.gltf.extensions.KhrMaterialsTransmission
                 {
                     TransmissionFactor = overrides.TransmissionFactor,
                     TransmissionTexture = ExportTextureInfo(source, overrides.TransmissionTexture, ColorSpace.Linear,
                         _metalGlossChannelSwapMaterial, needsBlit: false, logger),
                 };
                 material.Extensions ??= new Dictionary<string, JToken>();
-                material.Extensions.Add(gltf.extensions.KhrMaterialsTransmission.Name,
-                    gltf.Document.SaveAsNode(transmission));
-                _extensionsUsed.Add(gltf.extensions.KhrMaterialsTransmission.Name);
+                material.Extensions.Add(runtime.gltf.extensions.KhrMaterialsTransmission.Name,
+                    runtime.gltf.Document.SaveAsNode(transmission));
+                _extensionsUsed.Add(runtime.gltf.extensions.KhrMaterialsTransmission.Name);
             }
 
             if (overrides.ThicknessFactor.HasValue)
             {
-                var volume = new gltf.extensions.KhrMaterialsVolume
+                var volume = new runtime.gltf.extensions.KhrMaterialsVolume
                 {
                     ThicknessFactor = overrides.ThicknessFactor.Value,
                     AttenuationColor = overrides.AttenuationColor?.ToVector3(),
                     AttenuationDistance = overrides.AttenuationDistance,
                 };
                 material.Extensions ??= new Dictionary<string, JToken>();
-                material.Extensions.Add(gltf.extensions.KhrMaterialsVolume.Name, gltf.Document.SaveAsNode(volume));
-                _extensionsUsed.Add(gltf.extensions.KhrMaterialsVolume.Name);
+                material.Extensions.Add(runtime.gltf.extensions.KhrMaterialsVolume.Name, runtime.gltf.Document.SaveAsNode(volume));
+                _extensionsUsed.Add(runtime.gltf.extensions.KhrMaterialsVolume.Name);
             }
 
             if (overrides.Ior.HasValue)
             {
-                var ior = new gltf.extensions.KhrMaterialsIor
+                var ior = new runtime.gltf.extensions.KhrMaterialsIor
                 {
                     Ior = overrides.Ior
                 };
                 material.Extensions ??= new Dictionary<string, JToken>();
-                material.Extensions.Add(gltf.extensions.KhrMaterialsIor.Name, gltf.Document.SaveAsNode(ior));
-                _extensionsUsed.Add(gltf.extensions.KhrMaterialsIor.Name);
+                material.Extensions.Add(runtime.gltf.extensions.KhrMaterialsIor.Name, runtime.gltf.Document.SaveAsNode(ior));
+                _extensionsUsed.Add(runtime.gltf.extensions.KhrMaterialsIor.Name);
             }
 
             var cull = overrides.CullMode.GetValueOrDefault(source.GetIntOrDefault(PropertyCullMode, 0));
@@ -356,14 +358,14 @@ namespace com.github.hkrn
 
             if (shaderName.Contains("Cutout", StringComparison.Ordinal))
             {
-                config.AlphaMode = gltf.material.AlphaMode.Mask;
+                config.AlphaMode = runtime.gltf.material.AlphaMode.Mask;
                 config.AlphaCutoff = subMeshMaterial.GetFloatOrDefault(PropertyCutoff, 0.0f);
                 config.MainTexture = MaterialBaker.AutoBakeMainTexture(assetSaver, subMeshMaterial);
             }
             else if (shaderName.Contains("Transparent", StringComparison.Ordinal) ||
                      shaderName.Contains("Overlay", StringComparison.Ordinal))
             {
-                config.AlphaMode = gltf.material.AlphaMode.Blend;
+                config.AlphaMode = runtime.gltf.material.AlphaMode.Blend;
                 config.MainTexture = component.enableBakingAlphaMaskTexture &&
                                      Mathf.Approximately(subMeshMaterial.GetFloatOrDefault(PropertyAlphaMaskMode, 0.0f),
                                          1.0f)
@@ -375,17 +377,17 @@ namespace com.github.hkrn
                 switch (subMeshMaterial.GetIntOrDefault(PropertyTransparentMode, 0))
                 {
                     case 0:
-                        config.AlphaMode = gltf.material.AlphaMode.Opaque;
+                        config.AlphaMode = runtime.gltf.material.AlphaMode.Opaque;
                         break;
                     case 1:
-                        config.AlphaMode = gltf.material.AlphaMode.Mask;
+                        config.AlphaMode = runtime.gltf.material.AlphaMode.Mask;
                         config.AlphaCutoff = subMeshMaterial.GetFloatOrDefault(PropertyCutoff, 0.0f);
                         break;
                     case 2:
-                        config.AlphaMode = gltf.material.AlphaMode.Blend;
+                        config.AlphaMode = runtime.gltf.material.AlphaMode.Blend;
                         break;
                     default:
-                        config.AlphaMode = gltf.material.AlphaMode.Opaque;
+                        config.AlphaMode = runtime.gltf.material.AlphaMode.Opaque;
                         break;
                 }
 
@@ -426,7 +428,7 @@ namespace com.github.hkrn
             return config;
         }
 
-        internal Texture? ResolveTexture(gltf.material.TextureInfo? info)
+        internal Texture? ResolveTexture(runtime.gltf.material.TextureInfo? info)
         {
             return info == null
                 ? null
@@ -434,7 +436,7 @@ namespace com.github.hkrn
                 .FirstOrDefault();
         }
 
-        internal Texture? ResolveTexture(vrm.mtoon.ShadingShiftTexture? info)
+        internal Texture? ResolveTexture(runtime.vrm.mtoon.ShadingShiftTexture? info)
         {
             return info == null
                 ? null
@@ -442,13 +444,13 @@ namespace com.github.hkrn
                 .FirstOrDefault();
         }
 
-        internal gltf.material.TextureInfo? ExportTextureInfoMToon(Material material, Texture? texture,
+        internal runtime.gltf.material.TextureInfo? ExportTextureInfoMToon(Material material, Texture? texture,
             ColorSpace cs, bool needsBlit, ILogger logger)
         {
             return ExportTextureInfoInner(material, texture, cs, blitMaterial: null, needsBlit, mtoon: true, logger);
         }
 
-        internal static gltf.exporter.SampledTextureUnit ExportTextureUnit(Texture texture, string name,
+        internal static runtime.gltf.exporter.SampledTextureUnit ExportTextureUnit(Texture texture, string name,
             TextureFormat textureFormat, ColorSpace cs, Material? blitMaterial, bool needsBlit,  ILogger logger)
         {
             using var _ = new NdmfVrmExporter.ScopedProfile($"ExportTextureUnit({name})", logger);
@@ -468,9 +470,9 @@ namespace com.github.hkrn
                 bytes = Texture2D.whiteTexture.EncodeToPNG();
             }
 
-            var textureUnit = new gltf.exporter.SampledTextureUnit
+            var textureUnit = new runtime.gltf.exporter.SampledTextureUnit
             {
-                Name = new gltf.UnicodeString(name),
+                Name = new runtime.gltf.UnicodeString(name),
                 MimeType = "image/png",
                 Data = bytes,
                 MagFilter = texture.filterMode.ToTextureFilterMode(),
@@ -627,13 +629,13 @@ namespace com.github.hkrn
             config.Ior = 1.5f;
         }
 
-        private gltf.material.TextureInfo? ExportTextureInfo(Material material, Texture? texture,
+        private runtime.gltf.material.TextureInfo? ExportTextureInfo(Material material, Texture? texture,
             ColorSpace cs, Material? blitMaterial, bool needsBlit, ILogger logger)
         {
             return ExportTextureInfoInner(material, texture, cs, blitMaterial, needsBlit, mtoon: false, logger);
         }
 
-        private gltf.material.TextureInfo? ExportTextureInfoInner(Material material, Texture? texture,
+        private runtime.gltf.material.TextureInfo? ExportTextureInfoInner(Material material, Texture? texture,
             ColorSpace cs, Material? blitMaterial, bool needsBlit, bool mtoon, ILogger logger)
         {
             if (!texture || texture is null)
@@ -662,7 +664,7 @@ namespace com.github.hkrn
                 });
             }
 
-            var textureInfo = new gltf.material.TextureInfo
+            var textureInfo = new runtime.gltf.material.TextureInfo
             {
                 Index = textureID,
             };
@@ -670,7 +672,7 @@ namespace com.github.hkrn
         }
 
         private void DecorateTextureTransform(Material material, int propertyID,
-            gltf.material.TextureInfo? info)
+            runtime.gltf.material.TextureInfo? info)
         {
             if (info == null)
             {
@@ -687,7 +689,7 @@ namespace com.github.hkrn
                 .ToVector3(ColorSpace.Gamma, ColorSpace.Linear);
         }
 
-        private void ExportEmissionTexture(Material source, gltf.material.Material material, ILogger logger)
+        private void ExportEmissionTexture(Material source, runtime.gltf.material.Material material, ILogger logger)
         {
             if (!source.HasProperty(PropertyEmissionMap))
             {
@@ -700,33 +702,33 @@ namespace com.github.hkrn
             DecorateTextureTransform(source, PropertyEmissionMap, material.EmissiveTexture);
         }
 
-        private void AddEmissiveStrengthExtension(float emissiveStrength, gltf.material.Material material)
+        private void AddEmissiveStrengthExtension(float emissiveStrength, runtime.gltf.material.Material material)
         {
             material.Extensions ??= new Dictionary<string, JToken>();
-            material.Extensions.Add(gltf.extensions.KhrMaterialsEmissiveStrength.Name,
-                gltf.Document.SaveAsNode(
-                    new gltf.extensions.KhrMaterialsEmissiveStrength
+            material.Extensions.Add(runtime.gltf.extensions.KhrMaterialsEmissiveStrength.Name,
+                runtime.gltf.Document.SaveAsNode(
+                    new runtime.gltf.extensions.KhrMaterialsEmissiveStrength
                     {
                         EmissiveStrength = emissiveStrength,
                     }));
-            _extensionsUsed.Add(gltf.extensions.KhrMaterialsEmissiveStrength.Name);
+            _extensionsUsed.Add(runtime.gltf.extensions.KhrMaterialsEmissiveStrength.Name);
         }
 
         private void DecorateTextureTransform(Material material, int propertyID,
             IDictionary<string, JToken> extensions)
         {
-            gltf.extensions.KhrTextureTransform? transform = null;
+            runtime.gltf.extensions.KhrTextureTransform? transform = null;
             var offset = material.GetTextureOffset(propertyID);
             if (offset != Vector2.zero)
             {
-                transform ??= new gltf.extensions.KhrTextureTransform();
+                transform ??= new runtime.gltf.extensions.KhrTextureTransform();
                 transform.Offset = offset.ToVector2WithCoordinateSpace();
             }
 
             var scale = material.GetTextureScale(propertyID);
             if (scale != Vector2.one)
             {
-                transform ??= new gltf.extensions.KhrTextureTransform();
+                transform ??= new runtime.gltf.extensions.KhrTextureTransform();
                 transform.Scale = scale.ToVector2();
             }
 
@@ -735,9 +737,9 @@ namespace com.github.hkrn
                 return;
             }
 
-            extensions.Add(gltf.extensions.KhrTextureTransform.Name,
-                gltf.Document.SaveAsNode(transform));
-            _extensionsUsed.Add(gltf.extensions.KhrTextureTransform.Name);
+            extensions.Add(runtime.gltf.extensions.KhrTextureTransform.Name,
+                runtime.gltf.Document.SaveAsNode(transform));
+            _extensionsUsed.Add(runtime.gltf.extensions.KhrTextureTransform.Name);
         }
 
         private static readonly int PropertyCullMode = Shader.PropertyToID("_CullMode");
@@ -771,10 +773,10 @@ namespace com.github.hkrn
         private static readonly int PropertyTransparentMode = Shader.PropertyToID("_TransparentMode");
         private static readonly int PropertyRefractionColor = Shader.PropertyToID("_RefractionColor");
 
-        public IDictionary<gltf.ObjectID, TextureItemMetadata> TextureMetadata { get; }
-        private readonly gltf.Root _root;
-        private readonly gltf.exporter.Exporter _exporter;
-        private readonly IDictionary<Texture, gltf.ObjectID> _textureIDs;
+        public IDictionary<runtime.gltf.ObjectID, TextureItemMetadata> TextureMetadata { get; }
+        private readonly runtime.gltf.Root _root;
+        private readonly runtime.gltf.exporter.Exporter _exporter;
+        private readonly IDictionary<Texture, runtime.gltf.ObjectID> _textureIDs;
         private readonly ISet<string> _extensionsUsed;
         private readonly Material _metalGlossChannelSwapMaterial;
         private readonly Material _metalGlossOcclusionChannelSwapMaterial;

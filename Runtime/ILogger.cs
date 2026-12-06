@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 // ReSharper disable once CheckNamespace
-namespace com.github.hkrn
+namespace com.github.hkrn.nve.runtime
 {
     public interface ILogger
     {

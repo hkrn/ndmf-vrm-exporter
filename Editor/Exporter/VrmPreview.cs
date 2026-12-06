@@ -16,7 +16,7 @@ using UnityEngine;
 using Object = UnityEngine.Object;
 
 // ReSharper disable once CheckNamespace
-namespace com.github.hkrn
+namespace com.github.hkrn.nve.editor
 {
     public sealed class VrmPreview : IRenderFilter
     {

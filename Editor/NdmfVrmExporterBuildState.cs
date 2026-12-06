@@ -5,7 +5,7 @@
 using nadena.dev.ndmf.platform;
 
 // ReSharper disable once CheckNamespace
-namespace com.github.hkrn
+namespace com.github.hkrn.nve.editor
 {
     internal class NdmfVrmExporterBuildState
     {

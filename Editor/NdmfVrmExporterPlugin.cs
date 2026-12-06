@@ -7,9 +7,11 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using com.github.hkrn.nve.runtime;
 using nadena.dev.ndmf;
 using UnityEditor;
 using UnityEngine;
+using ILogger = com.github.hkrn.nve.runtime.ILogger;
 
 #if NVE_HAS_MODULAR_AVATAR
 using nadena.dev.modular_avatar.core;
@@ -35,7 +37,7 @@ namespace System.Runtime.CompilerServices
 /* NET5_0_OR_GREATER */
 
 // ReSharper disable once CheckNamespace
-namespace com.github.hkrn
+namespace com.github.hkrn.nve.editor
 {
     internal sealed class NdmfVrmExporterPlugin : Plugin<NdmfVrmExporterPlugin>
     {

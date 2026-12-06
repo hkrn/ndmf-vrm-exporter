@@ -9,6 +9,7 @@ using System.Linq;
 using System.Net;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
+using com.github.hkrn.nve.runtime;
 using UnityEditor;
 using UnityEngine;
 using Debug = UnityEngine.Debug;
@@ -32,10 +33,10 @@ using nadena.dev.ndmf.ui;
 #endif // NVE_HAS_NDMF_PLATFORM_SUPPORT
 #endif // NVE_HAS_NDMF
 
-[assembly: ExportsPlugin(typeof(com.github.hkrn.NdmfVrmExporterPlugin))]
+[assembly: ExportsPlugin(typeof(com.github.hkrn.nve.editor.NdmfVrmExporterPlugin))]
 [assembly: InternalsVisibleTo("com.github.hkrn.ndmf-vrm-exporter.tests")]
 // ReSharper disable once CheckNamespace
-namespace com.github.hkrn
+namespace com.github.hkrn.nve.editor
 {
     [CustomEditor(typeof(NdmfVrmExporterComponent))]
     public sealed class NdmfVrmExporterComponentEditor : Editor
@@ -574,7 +575,7 @@ namespace com.github.hkrn
             EditorGUILayout.Space();
             if (GUILayout.Button("Uses VRM Public License"))
             {
-                _licenseUrlProp.stringValue = vrm.core.Meta.DefaultLicenseUrl;
+                _licenseUrlProp.stringValue = runtime.vrm.core.Meta.DefaultLicenseUrl;
             }
         }
 
@@ -934,9 +935,9 @@ namespace com.github.hkrn
             property.skinnedMeshRenderer = foundSkinnedMeshRenderer;
             property.blendShapeName = targetName;
             property.baseType = VrmExpressionProperty.BaseType.BlendShape;
-            property.overrideBlink = vrm.core.ExpressionOverrideType.Block;
-            property.overrideLookAt = vrm.core.ExpressionOverrideType.Block;
-            property.overrideMouth = vrm.core.ExpressionOverrideType.Block;
+            property.overrideBlink = runtime.vrm.core.ExpressionOverrideType.Block;
+            property.overrideLookAt = runtime.vrm.core.ExpressionOverrideType.Block;
+            property.overrideMouth = runtime.vrm.core.ExpressionOverrideType.Block;
         }
 
         private static List<string?> ExtractAllBlendShapeNamesFromAnimationClip(VrmExpressionProperty property)

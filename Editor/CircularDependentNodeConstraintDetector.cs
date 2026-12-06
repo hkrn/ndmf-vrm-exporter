@@ -12,11 +12,11 @@ using VRC.SDK3.Dynamics.Constraint.Components;
 #endif // NVE_HAS_VRCHAT_AVATAR_SDK
 
 // ReSharper disable once CheckNamespace
-namespace com.github.hkrn
+namespace com.github.hkrn.nve.editor
 {
     internal sealed class CircularDependentNodeConstraintDetector
     {
-        public CircularDependentNodeConstraintDetector(IDictionary<Transform, gltf.ObjectID> transformNodeIDs)
+        public CircularDependentNodeConstraintDetector(IDictionary<Transform, runtime.gltf.ObjectID> transformNodeIDs)
         {
             foreach (var (transform, _) in transformNodeIDs)
             {
@@ -104,7 +104,7 @@ namespace com.github.hkrn
 #if NVE_HAS_VRCHAT_AVATAR_SDK
     internal sealed class VrcCircularDependentNodeConstraintDetector
     {
-        public VrcCircularDependentNodeConstraintDetector(IDictionary<Transform, gltf.ObjectID> transformNodeIDs)
+        public VrcCircularDependentNodeConstraintDetector(IDictionary<Transform, runtime.gltf.ObjectID> transformNodeIDs)
         {
             foreach (var (transform, _) in transformNodeIDs)
             {
