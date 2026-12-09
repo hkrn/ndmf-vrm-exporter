@@ -166,6 +166,14 @@ MMD 互換のブレンドシェイプが存在する場合は `Set Preset Expres
 
 ユーザ独自の表情を設定します。
 
+`Add Perfect Sync Expressions…` を押すと、ARKit の 52 個の表情名ごとに、アバター内で見つかったメッシュ、ブレンドシェイプ、重みが一覧で表示されます。追加しない行のチェックを外してから `Add Selected` を押してください。追加した表情は、ほかの `Custom` の表情と同じように編集できます。すでに `Custom` にある表情と、まばたきを含むプリセット表情は変更しません。
+
+ブレンドシェイプはまず ARKit の名前で探し、見つからなければ [Unified Expressions の対応名](https://docs.vrcft.io/docs/tutorial-avatars/tutorial-avatars-extras/compatibility/arkit) で探します。大文字と小文字は区別しません。同じ名前が複数のメッシュにある場合や、非アクティブなメッシュにしかない場合は、その表情を追加しません。
+
+`MouthPressLeft` と `MouthPressRight` がどちらも見つからず、`Custom` にもない場合は、左右共通の `MouthPress` を左右の表情に 50% ずつ割り当てます。`NoseSneer` も同様です。このとき `Assets/Perfect Sync/` にアニメーションクリップを保存し、左右の表情で共有します。Undo で表情の追加を取り消しても、保存したクリップは残ります。
+
+対応名の出典は [VRCFaceTracking の ARKit 対応表](https://docs.vrcft.io/docs/tutorial-avatars/tutorial-avatars-extras/compatibility/arkit) と [UnifiedExpressions.cs](https://github.com/benaclejames/VRCFaceTracking/blob/master/VRCFaceTracking.Core/Params/Expressions/UnifiedExpressions.cs)（[Apache License 2.0](Apache-2.0.txt)）です。
+
 > [!WARNING]
 > 表情名に非 ASCII 文字を使うと出力時に文字化けする既知の問題があるため ASCII 文字のみを使うようにしてください
 

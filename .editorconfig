@@ -21,3 +21,6 @@ indent_style = unset
 indent_size = unset
 trim_trailing_whitespace = unset
 insert_final_newline = unset
+
+[docs~/Apache-2.0.txt]
+indent_size = unset
