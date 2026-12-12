@@ -39,7 +39,7 @@ namespace com.github.hkrn
             var bakeSecond = useMainSecondTex != 0.0 && mainSecondUVMode == 0.0;
             var bakeThird = useMainThirdTex != 0.0 && mainThirdUVMode == 0.0;
             // run bake
-            var hsvgMaterial = new Material(lilShaderManager.ltsbaker);
+            var hsvgMaterial = CreateBakerMateral();
 
             var mainTexName = mainTex ? mainTex!.name : AssetPathUtils.TrimCloneSuffix(material.name);
             var srcTexture = new Texture2D(2, 2);
@@ -134,7 +134,7 @@ namespace com.github.hkrn
             if (shouldNotBakeAll)
                 return null;
             // run bake
-            var hsvgMaterial = new Material(lilShaderManager.ltsbaker);
+            var hsvgMaterial = CreateBakerMateral();
 
             var mainTexName = mainTex ? mainTex!.name : AssetPathUtils.TrimCloneSuffix(material.name);
             var srcTexture = new Texture2D(2, 2);
@@ -218,7 +218,7 @@ namespace com.github.hkrn
                 return matcapTex;
             // run bake
             var bufMainTexture = matcapTex as Texture2D;
-            var hsvgMaterial = new Material(lilShaderManager.ltsbaker);
+            var hsvgMaterial = CreateBakerMateral();
 
             var matcapTexName = matcapTex ? matcapTex!.name : AssetPathUtils.TrimCloneSuffix(material.name);
             var srcTexture = new Texture2D(2, 2);
@@ -242,7 +242,7 @@ namespace com.github.hkrn
             var mainTex = material.GetTexture(PropertyMainTex);
             // run bake
             var bufMainTexture = mainTex as Texture2D;
-            var hsvgMaterial = new Material(lilShaderManager.ltsbaker);
+            var hsvgMaterial = CreateBakerMateral();
 
             var mainTexName = mainTex ? mainTex!.name : AssetPathUtils.TrimCloneSuffix(material.name);
             var srcTexture = new Texture2D(2, 2);
@@ -389,6 +389,16 @@ namespace com.github.hkrn
             }
 
             return true;
+        }
+
+        private static Material CreateBakerMateral()
+        {
+            var hsvgMaterial = new Material(lilShaderManager.ltsbaker);
+            hsvgMaterial.SetVector(PropertyMainSecondTexDecalAnimation, new Vector4(1, 1, 1, 30));
+            hsvgMaterial.SetVector(PropertyMainSecondTexDecalSubParam,  new Vector4(1, 1, 0, 1));
+            hsvgMaterial.SetVector(PropertyMainThirdTexDecalAnimation, new Vector4(1, 1, 1, 30));
+            hsvgMaterial.SetVector(PropertyMainThirdTexDecalSubParam,  new Vector4(1, 1, 0, 1));
+            return hsvgMaterial;
         }
 
         private static void CopyFloat(Material dest, Material source, int name)
