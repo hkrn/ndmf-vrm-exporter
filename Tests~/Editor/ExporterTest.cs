@@ -2028,16 +2028,15 @@ namespace com.github.hkrn
                 })));
             Assert.That(extensionUsed, Is.Empty);
         }
-        
+
         [Test]
         public void ExportPhysBoneMultipleSimplified()
         {
             var root = CreateRootGameObject();
             root.AddComponent<NdmfVrmExporterComponent>();
             var assetSaver = new NullAssetSaver();
-            var logger = new UnityConsoleLogger();
-            var nodes = new Dictionary<Transform, runtime.gltf.ObjectID>();
-            var nodeId = new runtime.gltf.ObjectID(42);
+            var nodes = new Dictionary<Transform, gltf.ObjectID>();
+            var nodeId = new gltf.ObjectID(42);
             {
                 var rootNode = new GameObject
                 {
@@ -2071,22 +2070,22 @@ namespace com.github.hkrn
                             parent = parentNode.transform
                         }
                     };
-                    nodes.Add(childNode.transform, new runtime.gltf.ObjectID(nodeId.ID + depth));
+                    nodes.Add(childNode.transform, new gltf.ObjectID(nodeId.ID + depth));
                     parentNode = childNode;
                 }
             }
-            var allMorphTargets = new Dictionary<string, (runtime.gltf.ObjectID, int)>();
+            var allMorphTargets = new Dictionary<string, (gltf.ObjectID, int)>();
             var extensionUsed = new HashSet<string>();
-            var exporter = new VrmRootExporter(root, assetSaver, logger, nodes, allMorphTargets, extensionUsed);
+            var exporter = new VrmRootExporter(root, assetSaver, nodes, allMorphTargets, extensionUsed);
             var sb = exporter.ExportSpringBone();
             Assert.That(sb.Springs, Is.Not.Null);
             Assert.That(JsonConvert.SerializeObject(sb.Springs), Is.EqualTo(JsonConvert.SerializeObject(
-                new List<runtime.vrm.sb.Spring>
+                new List<vrm.sb.Spring>
                 {
                     new()
                     {
-                        Name = new runtime.gltf.UnicodeString($"Node{nodeId.ID}"),
-                        Joints = new List<runtime.vrm.sb.Joint>
+                        Name = new gltf.UnicodeString($"Node{nodeId.ID}"),
+                        Joints = new List<vrm.sb.Joint>
                         {
                             new()
                             {
@@ -2099,7 +2098,7 @@ namespace com.github.hkrn
                             },
                             new()
                             {
-                                Node = new runtime.gltf.ObjectID(nodeId.ID + 1),
+                                Node = new gltf.ObjectID(nodeId.ID + 1),
                                 HitRadius = 0.25f,
                                 Stiffness = 0.5f,
                                 DragForce = 0.75f,
@@ -2108,7 +2107,7 @@ namespace com.github.hkrn
                             },
                             new()
                             {
-                                Node = new runtime.gltf.ObjectID(nodeId.ID + 2),
+                                Node = new gltf.ObjectID(nodeId.ID + 2),
                                 HitRadius = 0.5f,
                                 Stiffness = 1,
                                 DragForce = 0.5f,
@@ -2117,7 +2116,7 @@ namespace com.github.hkrn
                             },
                             new()
                             {
-                                Node = new runtime.gltf.ObjectID(nodeId.ID + 3),
+                                Node = new gltf.ObjectID(nodeId.ID + 3),
                                 HitRadius = 0.75f,
                                 Stiffness = 1.5f,
                                 DragForce = 0.25f,
@@ -2126,7 +2125,7 @@ namespace com.github.hkrn
                             },
                             new()
                             {
-                                Node = new runtime.gltf.ObjectID(nodeId.ID + 4),
+                                Node = new gltf.ObjectID(nodeId.ID + 4),
                                 HitRadius = 1,
                                 Stiffness = 2,
                                 DragForce = 0,
@@ -2145,9 +2144,8 @@ namespace com.github.hkrn
             var root = CreateRootGameObject();
             root.AddComponent<NdmfVrmExporterComponent>();
             var assetSaver = new NullAssetSaver();
-            var logger = new UnityConsoleLogger();
-            var nodes = new Dictionary<Transform, runtime.gltf.ObjectID>();
-            var nodeId = new runtime.gltf.ObjectID(42);
+            var nodes = new Dictionary<Transform, gltf.ObjectID>();
+            var nodeId = new gltf.ObjectID(42);
             {
                 var rootNode = new GameObject
                 {
@@ -2180,22 +2178,22 @@ namespace com.github.hkrn
                             parent = parentNode.transform
                         }
                     };
-                    nodes.Add(childNode.transform, new runtime.gltf.ObjectID(nodeId.ID + depth));
+                    nodes.Add(childNode.transform, new gltf.ObjectID(nodeId.ID + depth));
                     parentNode = childNode;
                 }
             }
-            var allMorphTargets = new Dictionary<string, (runtime.gltf.ObjectID, int)>();
+            var allMorphTargets = new Dictionary<string, (gltf.ObjectID, int)>();
             var extensionUsed = new HashSet<string>();
-            var exporter = new VrmRootExporter(root, assetSaver, logger, nodes, allMorphTargets, extensionUsed);
+            var exporter = new VrmRootExporter(root, assetSaver, nodes, allMorphTargets, extensionUsed);
             var sb = exporter.ExportSpringBone();
             Assert.That(sb.Springs, Is.Not.Null);
             Assert.That(JsonConvert.SerializeObject(sb.Springs), Is.EqualTo(JsonConvert.SerializeObject(
-                new List<runtime.vrm.sb.Spring>
+                new List<vrm.sb.Spring>
                 {
                     new()
                     {
-                        Name = new runtime.gltf.UnicodeString($"Node{nodeId.ID}"),
-                        Joints = new List<runtime.vrm.sb.Joint>
+                        Name = new gltf.UnicodeString($"Node{nodeId.ID}"),
+                        Joints = new List<vrm.sb.Joint>
                         {
                             new()
                             {
@@ -2208,7 +2206,7 @@ namespace com.github.hkrn
                             },
                             new()
                             {
-                                Node = new runtime.gltf.ObjectID(nodeId.ID + 1),
+                                Node = new gltf.ObjectID(nodeId.ID + 1),
                                 HitRadius = 0.25f,
                                 Stiffness = 0.25f,
                                 DragForce = 0.25f,
@@ -2217,7 +2215,7 @@ namespace com.github.hkrn
                             },
                             new()
                             {
-                                Node = new runtime.gltf.ObjectID(nodeId.ID + 2),
+                                Node = new gltf.ObjectID(nodeId.ID + 2),
                                 HitRadius = 0.5f,
                                 Stiffness = 0.5f,
                                 DragForce = 0.5f,
@@ -2226,7 +2224,7 @@ namespace com.github.hkrn
                             },
                             new()
                             {
-                                Node = new runtime.gltf.ObjectID(nodeId.ID + 3),
+                                Node = new gltf.ObjectID(nodeId.ID + 3),
                                 HitRadius = 0.75f,
                                 Stiffness = 0.75f,
                                 DragForce = 0.75f,
@@ -2235,7 +2233,7 @@ namespace com.github.hkrn
                             },
                             new()
                             {
-                                Node = new runtime.gltf.ObjectID(nodeId.ID + 4),
+                                Node = new gltf.ObjectID(nodeId.ID + 4),
                                 HitRadius = 1,
                                 Stiffness = 1,
                                 DragForce = 1,
@@ -2597,7 +2595,7 @@ namespace com.github.hkrn
             var mtoon = exporter.ExportMToon(material, mtoonTexture, materialExporter);
             Assert.That(JsonConvert.SerializeObject(mtoon), Is.EqualTo(JsonConvert.SerializeObject(new vrm.mtoon.MToon
             {
-                ShadeColorFactor = new System.Numerics.Vector3(0.82f, 0.76f, 0.85f),
+                ShadeColorFactor = new Color(0.82f, 0.76f, 0.85f).ToVector3(ColorSpace.Gamma, ColorSpace.Linear),
                 MatcapFactor = System.Numerics.Vector3.Zero,
                 ShadeMultiplyTexture = new gltf.material.TextureInfo
                 {
@@ -2665,6 +2663,8 @@ namespace com.github.hkrn
             var exporter = new VrmRootExporter(root, assetSaver, nodes, allMorphTargets, extensionUsed);
             var material = new Material(Shader.Find("Hidden/lilToonOutline"));
             material.SetFloat($"_UseMatCap", 1);
+            material.SetFloat($"_MatCapBlend", 0.5f);
+            material.SetColor($"_MatCapColor", new Color(0, 0, 0, 0.5f));
             material.SetTexture($"_MatCapTex", Texture2D.whiteTexture);
             material.SetTexture($"_MatCapBlendMask", Texture2D.blackTexture);
             var mtoonTexture = new NdmfVrmExporter.MToonTexture();
@@ -2675,7 +2675,7 @@ namespace com.github.hkrn
             Assert.That(JsonConvert.SerializeObject(mtoon), Is.EqualTo(JsonConvert.SerializeObject(new vrm.mtoon.MToon
             {
                 ShadeColorFactor = System.Numerics.Vector3.One,
-                MatcapFactor = System.Numerics.Vector3.One,
+                MatcapFactor = new Color(0.25f, 0.25f, 0.25f).ToVector3(ColorSpace.Gamma, ColorSpace.Linear),
                 MatcapTexture = new gltf.material.TextureInfo
                 {
                     Index = new gltf.ObjectID(0),
