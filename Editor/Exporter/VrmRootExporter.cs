@@ -1713,7 +1713,7 @@ namespace com.github.hkrn.nve.editor
                     joint.Extensions ??= new Dictionary<string, JToken>();
                     joint.Extensions.Add(VrmcSpringBoneLimit, runtime.vrm.Document.SaveAsNode(new runtime.vrm.sb.SpringLimit
                     {
-                        SpecVersion = "1.0-draft",
+                        SpecVersion = "1.0",
                         Limit = limit,
                     }));
                     _extensionUsed.Add(VrmcSpringBoneLimit);
