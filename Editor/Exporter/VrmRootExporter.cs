@@ -1672,31 +1672,36 @@ namespace com.github.hkrn.nve.editor
 
                     var depthRatio = FindTransformDepth(transform, rootTransform);
                     var gravity = EvaluateCurve(pb.gravityCurve, pb.gravity, depthRatio);
+                    var gravityFalloff = EvaluateCurve(pb.gravityFalloffCurve, pb.gravityFalloff, depthRatio);
                     var stiffness = EvaluateCurve(pb.stiffnessCurve, pb.stiffness, depthRatio);
                     var hitRadius = EvaluateCurve(pb.radiusCurve, pb.radius, depthRatio);
                     var pull = EvaluateCurve(pb.pullCurve, pb.pull, depthRatio);
                     var immobile = EvaluateCurve(pb.immobileCurve, pb.immobile, depthRatio) * 0.5f;
-                    float stiffnessFactor, pullFactor;
-                    if (pb.limitType != VRCPhysBoneBase.LimitType.None && !centerNode.HasValue)
+                    var spring = EvaluateCurve(pb.springCurve, pb.spring, depthRatio);
+                    var isSimplified = pb.integrationType == VRCPhysBoneBase.IntegrationType.Simplified;
+                    var force = isSimplified ? pull + spring : stiffness;
+                    var drag = isSimplified ? Mathf.Clamp01(1.0f - spring) : pull;
+                    float forceFactor, dragFactor;
+                    if (!component.IsSpringBoneLimitEnabled && pb.limitType != VRCPhysBoneBase.LimitType.None && !centerNode.HasValue)
                     {
                         var maxAngleX = EvaluateCurve(pb.maxAngleXCurve, pb.maxAngleX, depthRatio);
-                        stiffnessFactor = maxAngleX > 0.0f ? 1.0f / Mathf.Clamp01(maxAngleX / 180.0f) : 0.0f;
-                        pullFactor = stiffnessFactor * 0.5f;
+                        forceFactor = maxAngleX > 0.0f ? 1.0f / Mathf.Clamp01(maxAngleX / 180.0f) : 0.0f;
+                        dragFactor = forceFactor * 0.5f;
                     }
                     else
                     {
-                        stiffnessFactor = 1.0f;
-                        pullFactor = 1.0f;
+                        forceFactor = 1.0f;
+                        dragFactor = 1.0f;
                     }
 
                     var joint = new runtime.vrm.sb.Joint
                     {
                         Node = nodeID.Value,
                         HitRadius = hitRadius,
-                        Stiffness = immobile + stiffness * stiffnessFactor,
-                        GravityPower = gravity,
+                        Stiffness = immobile + force * forceFactor,
+                        GravityPower = gravity * (1.0f - Mathf.Clamp01(gravityFalloff)),
                         GravityDir = -System.Numerics.Vector3.UnitY,
-                        DragForce = Mathf.Clamp01(immobile + pull * pullFactor),
+                        DragForce = Mathf.Clamp01(immobile + drag * dragFactor),
                     };
                     var limit = component.IsSpringBoneLimitEnabled ? ConvertSpringLimit(pb, depthRatio) : null;
                     if (limit == null)
