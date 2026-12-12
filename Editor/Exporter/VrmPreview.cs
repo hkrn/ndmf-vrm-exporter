@@ -161,10 +161,18 @@ namespace com.github.hkrn
 
             public bool Equals(NdmfVrmExporterComponent? x, NdmfVrmExporterComponent? y)
             {
-                if (ReferenceEquals(x, y)) return true;
-                if (x is null) return false;
-                if (y is null) return false;
-                if (x.GetType() != y.GetType()) return false;
+                if (ReferenceEquals(x, y))
+                {
+                    return true;
+                }
+                if (!x || !y)
+                {
+                    return false;
+                }
+                if (x.GetType() != y.GetType())
+                {
+                    return false;
+                }
                 return x.name == y.name && x.authors.Equals(y.authors) && x.version == y.version &&
                        x.copyrightInformation == y.copyrightInformation &&
                        x.contactInformation == y.contactInformation && x.references.Equals(y.references) &&
@@ -182,6 +190,10 @@ namespace com.github.hkrn
 
             public int GetHashCode(NdmfVrmExporterComponent obj)
             {
+                if (!obj)
+                {
+                    return 0;
+                }
                 var hashCode = new HashCode();
                 hashCode.Add(obj.name);
                 hashCode.Add(obj.authors);
