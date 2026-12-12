@@ -2252,9 +2252,6 @@ namespace com.github.hkrn
             {
                 ShadeColorFactor = System.Numerics.Vector3.One,
                 MatcapFactor = System.Numerics.Vector3.Zero,
-                OutlineWidthMode = vrm.mtoon.OutlineWidthMode.WorldCoordinates,
-                OutlineWidthFactor = 0.0008f,
-                OutlineColorFactor = new System.Numerics.Vector3(0.6f, 0.56f, 0.73f),
                 ShadeMultiplyTexture = new gltf.material.TextureInfo
                 {
                     Index = new gltf.ObjectID(0),
@@ -2337,9 +2334,6 @@ namespace com.github.hkrn
             {
                 ShadeColorFactor = System.Numerics.Vector3.One,
                 MatcapFactor = System.Numerics.Vector3.Zero,
-                OutlineWidthMode = vrm.mtoon.OutlineWidthMode.WorldCoordinates,
-                OutlineWidthFactor = 0.0008f,
-                OutlineColorFactor = new System.Numerics.Vector3(0.6f, 0.56f, 0.73f),
                 RimLightingMixFactor = 1,
                 ParametricRimColorFactor = new System.Numerics.Vector3(1, 0, 1),
                 ParametricRimFresnelPowerFactor = 1,
@@ -2377,9 +2371,6 @@ namespace com.github.hkrn
             {
                 ShadeColorFactor = System.Numerics.Vector3.One,
                 MatcapFactor = System.Numerics.Vector3.One,
-                OutlineWidthMode = vrm.mtoon.OutlineWidthMode.WorldCoordinates,
-                OutlineWidthFactor = 0.0008f,
-                OutlineColorFactor = new System.Numerics.Vector3(0.6f, 0.56f, 0.73f),
                 MatcapTexture = new gltf.material.TextureInfo
                 {
                     Index = new gltf.ObjectID(0),
@@ -2406,6 +2397,7 @@ namespace com.github.hkrn
             var extensionUsed = new HashSet<string>();
             var exporter = new VrmRootExporter(root, assetSaver, nodes, allMorphTargets, extensionUsed);
             var material = new Material(Shader.Find("Hidden/lilToonOutline"));
+            material.SetFloat($"_UseOutline", 1);
             material.SetFloat($"_OutlineWidth", 1);
             material.SetColor($"_OutlineColor", Color.cyan);
             material.SetTexture($"_OutlineWidthMask", Texture2D.whiteTexture);

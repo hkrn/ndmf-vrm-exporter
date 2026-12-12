@@ -69,6 +69,7 @@ namespace com.github.hkrn
             public Color RimColor => _material.GetColor(PropertyRimColor);
             public float RimBlendMode => _material.GetFloat(PropertyRimBlendMode);
             public bool HasMatCap => !Mathf.Approximately(_material.GetFloat(PropertyUseMatCap), 0.0f);
+            public bool HasOutline => !Mathf.Approximately(_material.GetFloat(PropertyUseOutline), 0.0f);
             public float MatCapBlendMode => _material.GetFloat(PropertyMatCapBlendMode);
             public float OutlineWidth => _material.GetFloat(PropertyOutlineWidth);
             public Color OutlineColor => _material.GetColor(PropertyOutlineColor);
@@ -93,6 +94,7 @@ namespace com.github.hkrn
             private static readonly int PropertyRimColor = Shader.PropertyToID("_RimColor");
             private static readonly int PropertyRimBlendMode = Shader.PropertyToID("_RimBlendMode");
             private static readonly int PropertyUseMatCap = Shader.PropertyToID("_UseMatCap");
+            private static readonly int PropertyUseOutline = Shader.PropertyToID("_UseOutline");
             private static readonly int PropertyMatCapBlendMode = Shader.PropertyToID("_MatCapBlendMode");
             private static readonly int PropertyOutlineWidth = Shader.PropertyToID("_OutlineWidth");
             private static readonly int PropertyOutlineColor = Shader.PropertyToID("_OutlineColor");
@@ -662,13 +664,13 @@ namespace com.github.hkrn
 
             var shaderName = material.shader.name;
             var isOutline = shaderName.Contains("Outline");
-            if (component.enableMToonOutline && isOutline)
+            if (component.enableMToonOutline && isOutline && lilToonMaterial.HasOutline)
             {
                 var outlineWidthTexture = lilToonMaterial.OutlineWidthMask;
                 mtoon.OutlineWidthMode = vrm.mtoon.OutlineWidthMode.WorldCoordinates;
                 mtoon.OutlineLightingMixFactor = 1.0f;
                 mtoon.OutlineWidthFactor = lilToonMaterial.OutlineWidth * 0.01f;
-                mtoon.OutlineColorFactor = lilToonMaterial.OutlineColor.ToVector3();
+                mtoon.OutlineColorFactor = lilToonMaterial.OutlineColor.ToVector3(ColorSpace.Gamma, ColorSpace.Linear);
                 mtoon.OutlineWidthMultiplyTexture =
                     exporter.ExportTextureInfoMToon(material, outlineWidthTexture, ColorSpace.Linear,
                         needsBlit: true);
