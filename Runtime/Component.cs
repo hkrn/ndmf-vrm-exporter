@@ -98,7 +98,7 @@ namespace com.github.hkrn.nve.runtime
 
         [NotKeyable] [SerializeField] public bool enableMToonRimLight;
 
-        [NotKeyable] [SerializeField] public bool enableMToonMatCap;
+        [NotKeyable] [SerializeField] public bool enableMToonMatCap = true;
 
         [NotKeyable] [SerializeField] public bool enableMToonOutline = true;
 
