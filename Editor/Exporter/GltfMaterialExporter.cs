@@ -28,9 +28,11 @@ namespace com.github.hkrn.nve.editor
             // ReSharper disable once UnusedAutoPropertyAccessor.Global
             public Texture? SpecularColorTexture { get; set; } // from lilToon PBR
             public Texture? TransmissionTexture { get; set; } // from lilToon PBR
+            public Texture? EmissionTexture { get; set; } // from lilToon
             public Color? SpecularColorFactor { get; set; } // from lilToon PBR
             public Color? DiffuseTransmissionColorFactor { get; set; } // from lilToon PBR
             public Color? AttenuationColor { get; set; } // from lilToon PBR
+            public Color? EmissionColorFactor { get; set; } // from lilToon
             public runtime.gltf.material.AlphaMode? AlphaMode { get; set; }
             public float? AlphaCutoff { get; set; }
             public int? CullMode { get; set; }
@@ -163,19 +165,24 @@ namespace com.github.hkrn.nve.editor
                 var emissiveStrength = overrides.EmissiveStrength.Value;
                 if (emissiveStrength > 0.0f)
                 {
-                    material.EmissiveFactor = System.Numerics.Vector3.Clamp(GetEmissionColor(source),
+                    material.EmissiveFactor = System.Numerics.Vector3.Clamp(GetStandardEmissionColor(source),
                         System.Numerics.Vector3.Zero, System.Numerics.Vector3.One);
                     if (emissiveStrength < 1.0f)
                     {
                         material.EmissiveFactor *= emissiveStrength;
                     }
                 }
+            }
 
-                ExportEmissionTexture(source, material, logger);
+            if (overrides.EmissionColorFactor.HasValue)
+            {
+                // already linear color space at GetLilToonEmissionColor
+                material.EmissiveFactor = overrides.EmissionColorFactor.Value.ToVector3();
+                ExportEmissionTexture(source, material, overrides, logger);
             }
             else if (source.IsKeywordEnabled("_EMISSION"))
             {
-                var emissiveFactor = GetEmissionColor(source);
+                var emissiveFactor = GetStandardEmissionColor(source);
                 material.EmissiveFactor = System.Numerics.Vector3.Clamp(emissiveFactor,
                     System.Numerics.Vector3.Zero, System.Numerics.Vector3.One);
                 var emissiveStrength = Mathf.Max(emissiveFactor.X, emissiveFactor.Y, emissiveFactor.Z);
@@ -184,7 +191,7 @@ namespace com.github.hkrn.nve.editor
                     AddEmissiveStrengthExtension(emissiveStrength, material);
                 }
 
-                ExportEmissionTexture(source, material, logger);
+                ExportEmissionTexture(source, material, overrides, logger);
             }
 
             if (overrides.EnableNormalMap && source.HasProperty(PropertyBumpMap))
@@ -399,9 +406,12 @@ namespace com.github.hkrn.nve.editor
             config.CullMode = subMeshMaterial.GetIntOrDefault(PropertyCull, (int)CullMode.Back);
             if (Mathf.Approximately(subMeshMaterial.GetFloatOrDefault(PropertyUseEmission, 0.0f), 1.0f))
             {
-                config.EmissiveStrength = !subMeshMaterial.GetTexture(PropertyEmissionBlendMask)
+                var emissiveTexture = subMeshMaterial.GetTexture(PropertyEmissionBlendMask);
+                config.EmissionColorFactor = GetLilToonEmissionColor(subMeshMaterial);
+                config.EmissiveStrength = !emissiveTexture
                     ? 1.0f - Mathf.Clamp01(subMeshMaterial.GetFloatOrDefault(PropertyEmissionMainStrength, 0.0f))
                     : 0.0f;
+                config.EmissionTexture = MaterialBaker.AutoBakeEmissionTexture(assetSaver, subMeshMaterial);
             }
 
             config.EnableNormalMap =
@@ -428,6 +438,17 @@ namespace com.github.hkrn.nve.editor
             isShaderLiltoon = false;
 #endif // NVE_HAS_LILTOON
             return config;
+        }
+
+        internal static Color GetLilToonEmissionColor(Material originalMaterial)
+        {
+            if (originalMaterial.GetIntOrDefault(PropertyUseEmission, 0) == 0)
+            {
+                return Color.black;
+            }
+            var color = originalMaterial.GetColorOrDefault(PropertyEmissionColor, Color.black);
+            var factor = color.a * originalMaterial.GetFloatOrDefault(PropertyEmissionBlend, 0.0f);
+            return new Color(color.r * factor, color.g * factor, color.b * factor, 1.0f).linear;
         }
 
         internal Texture? ResolveTexture(runtime.gltf.material.TextureInfo? info)
@@ -685,20 +706,22 @@ namespace com.github.hkrn.nve.editor
             DecorateTextureTransform(material, propertyID, info.Extensions);
         }
 
-        private static System.Numerics.Vector3 GetEmissionColor(Material source)
+        private static System.Numerics.Vector3 GetStandardEmissionColor(Material source)
         {
             return source.GetColorOrDefault(PropertyEmissionColor, Color.black)
                 .ToVector3(ColorSpace.Gamma, ColorSpace.Linear);
         }
 
-        private void ExportEmissionTexture(Material source, runtime.gltf.material.Material material, ILogger logger)
+        private void ExportEmissionTexture(Material source, runtime.gltf.material.Material material, ExportOverrides overrides, ILogger logger)
         {
             if (!source.HasProperty(PropertyEmissionMap))
             {
                 return;
             }
 
-            var texture = source.GetTexture(PropertyEmissionMap);
+            var texture = overrides.EmissionTexture
+                ? overrides.EmissionTexture
+                : source.GetTexture(PropertyEmissionMap);
             material.EmissiveTexture =
                 ExportTextureInfo(source, texture, ColorSpace.Gamma, blitMaterial: null, needsBlit: true, logger);
             DecorateTextureTransform(source, PropertyEmissionMap, material.EmissiveTexture);
@@ -774,6 +797,9 @@ namespace com.github.hkrn.nve.editor
         private static readonly int PropertyBacklightColor = Shader.PropertyToID("_BacklightColor");
         private static readonly int PropertyTransparentMode = Shader.PropertyToID("_TransparentMode");
         private static readonly int PropertyRefractionColor = Shader.PropertyToID("_RefractionColor");
+        private static readonly int PropertyEmissionBlend = Shader.PropertyToID("_EmissionBlend");
+        private static readonly int PropertyMatCapBlend = Shader.PropertyToID("_MatCapBlend");
+        private static readonly int PropertyMatCapColor = Shader.PropertyToID("_MatCapColor");
 
         public IDictionary<runtime.gltf.ObjectID, TextureItemMetadata> TextureMetadata { get; }
         private readonly runtime.gltf.Root _root;
