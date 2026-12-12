@@ -1867,8 +1867,9 @@ namespace com.github.hkrn
             Assert.That(extensionUsed, Does.Contain("VRMC_springBone_extended_collider"));
         }
 
-        [Test]
-        public void ExportPhysBoneSingle()
+        [TestCase(VRCPhysBoneBase.IntegrationType.Advanced, 0.63f, 0.42f)]
+        [TestCase(VRCPhysBoneBase.IntegrationType.Simplified, 0.63f, 0.79f)]
+        public void ExportPhysBoneSingle(VRCPhysBoneBase.IntegrationType integrationType, float expectedStiffness, float expectedDragForce)
         {
             var root = CreateRootGameObject();
             root.AddComponent<NdmfVrmExporterComponent>();
@@ -1885,10 +1886,12 @@ namespace com.github.hkrn
                     }
                 };
                 var physBone = rootNode.AddComponent<VRCPhysBone>();
+                physBone.integrationType = integrationType;
                 physBone.gravity = 0.8f;
                 physBone.stiffness = 0.63f;
                 physBone.radius = 0.5f;
                 physBone.pull = 0.42f;
+                physBone.spring = 0.21f;
                 nodes.Add(rootNode.transform, nodeId);
             }
             var allMorphTargets = new Dictionary<string, (gltf.ObjectID, int)>();
@@ -1908,8 +1911,8 @@ namespace com.github.hkrn
                             {
                                 Node = nodeId,
                                 HitRadius = 0.5f,
-                                Stiffness = 0.63f,
-                                DragForce = 0.42f,
+                                Stiffness = expectedStiffness,
+                                DragForce = expectedDragForce,
                                 GravityPower = 0.8f,
                                 GravityDir = -System.Numerics.Vector3.UnitY
                             }
@@ -1920,7 +1923,7 @@ namespace com.github.hkrn
         }
 
         [Test]
-        public void ExportPhysBoneMultiple()
+        public void ExportPhysBoneMultipleAdvanced()
         {
             var root = CreateRootGameObject();
             root.AddComponent<NdmfVrmExporterComponent>();
@@ -1938,6 +1941,7 @@ namespace com.github.hkrn
                 };
                 var physBone = rootNode.AddComponent<VRCPhysBone>();
                 var linearCurve = AnimationCurve.Linear(0, 0, 1, 1);
+                physBone.integrationType = VRCPhysBoneBase.IntegrationType.Advanced;
                 physBone.gravity = 1;
                 physBone.gravityCurve = linearCurve;
                 physBone.stiffness = 1;
@@ -2024,6 +2028,225 @@ namespace com.github.hkrn
                 })));
             Assert.That(extensionUsed, Is.Empty);
         }
+        
+        [Test]
+        public void ExportPhysBoneMultipleSimplified()
+        {
+            var root = CreateRootGameObject();
+            root.AddComponent<NdmfVrmExporterComponent>();
+            var assetSaver = new NullAssetSaver();
+            var logger = new UnityConsoleLogger();
+            var nodes = new Dictionary<Transform, runtime.gltf.ObjectID>();
+            var nodeId = new runtime.gltf.ObjectID(42);
+            {
+                var rootNode = new GameObject
+                {
+                    name = $"Node{nodeId.ID}",
+                    transform =
+                    {
+                        parent = root.transform
+                    }
+                };
+                var physBone = rootNode.AddComponent<VRCPhysBone>();
+                var linearCurve = AnimationCurve.Linear(0, 0, 1, 1);
+                physBone.integrationType = VRCPhysBoneBase.IntegrationType.Simplified;
+                physBone.gravity = 1;
+                physBone.gravityCurve = linearCurve;
+                physBone.stiffness = 1;
+                physBone.stiffnessCurve = linearCurve;
+                physBone.radius = 1;
+                physBone.radiusCurve = linearCurve;
+                physBone.pull = 1;
+                physBone.pullCurve = linearCurve;
+                physBone.spring = 1;
+                physBone.springCurve = linearCurve;
+                nodes.Add(rootNode.transform, nodeId);
+                var parentNode = rootNode;
+                for (var depth = 1u; depth <= 4u; depth++)
+                {
+                    var childNode = new GameObject
+                    {
+                        transform =
+                        {
+                            parent = parentNode.transform
+                        }
+                    };
+                    nodes.Add(childNode.transform, new runtime.gltf.ObjectID(nodeId.ID + depth));
+                    parentNode = childNode;
+                }
+            }
+            var allMorphTargets = new Dictionary<string, (runtime.gltf.ObjectID, int)>();
+            var extensionUsed = new HashSet<string>();
+            var exporter = new VrmRootExporter(root, assetSaver, logger, nodes, allMorphTargets, extensionUsed);
+            var sb = exporter.ExportSpringBone();
+            Assert.That(sb.Springs, Is.Not.Null);
+            Assert.That(JsonConvert.SerializeObject(sb.Springs), Is.EqualTo(JsonConvert.SerializeObject(
+                new List<runtime.vrm.sb.Spring>
+                {
+                    new()
+                    {
+                        Name = new runtime.gltf.UnicodeString($"Node{nodeId.ID}"),
+                        Joints = new List<runtime.vrm.sb.Joint>
+                        {
+                            new()
+                            {
+                                Node = nodeId,
+                                HitRadius = 0,
+                                Stiffness = 0,
+                                DragForce = 1,
+                                GravityPower = 0,
+                                GravityDir = -System.Numerics.Vector3.UnitY
+                            },
+                            new()
+                            {
+                                Node = new runtime.gltf.ObjectID(nodeId.ID + 1),
+                                HitRadius = 0.25f,
+                                Stiffness = 0.5f,
+                                DragForce = 0.75f,
+                                GravityPower = 0.25f,
+                                GravityDir = -System.Numerics.Vector3.UnitY
+                            },
+                            new()
+                            {
+                                Node = new runtime.gltf.ObjectID(nodeId.ID + 2),
+                                HitRadius = 0.5f,
+                                Stiffness = 1,
+                                DragForce = 0.5f,
+                                GravityPower = 0.5f,
+                                GravityDir = -System.Numerics.Vector3.UnitY
+                            },
+                            new()
+                            {
+                                Node = new runtime.gltf.ObjectID(nodeId.ID + 3),
+                                HitRadius = 0.75f,
+                                Stiffness = 1.5f,
+                                DragForce = 0.25f,
+                                GravityPower = 0.75f,
+                                GravityDir = -System.Numerics.Vector3.UnitY
+                            },
+                            new()
+                            {
+                                Node = new runtime.gltf.ObjectID(nodeId.ID + 4),
+                                HitRadius = 1,
+                                Stiffness = 2,
+                                DragForce = 0,
+                                GravityPower = 1,
+                                GravityDir = -System.Numerics.Vector3.UnitY
+                            }
+                        }
+                    }
+                })));
+            Assert.That(extensionUsed, Is.Empty);
+        }
+
+        [Test]
+        public void ExportPhysBoneMultipleWithGravityFalloff()
+        {
+            var root = CreateRootGameObject();
+            root.AddComponent<NdmfVrmExporterComponent>();
+            var assetSaver = new NullAssetSaver();
+            var logger = new UnityConsoleLogger();
+            var nodes = new Dictionary<Transform, runtime.gltf.ObjectID>();
+            var nodeId = new runtime.gltf.ObjectID(42);
+            {
+                var rootNode = new GameObject
+                {
+                    name = $"Node{nodeId.ID}",
+                    transform =
+                    {
+                        parent = root.transform
+                    }
+                };
+                var physBone = rootNode.AddComponent<VRCPhysBone>();
+                var linearCurve = AnimationCurve.Linear(0, 0, 1, 1);
+                physBone.integrationType = VRCPhysBoneBase.IntegrationType.Advanced;
+                physBone.gravity = 1;
+                physBone.gravityFalloff = 1;
+                physBone.gravityFalloffCurve = linearCurve;
+                physBone.stiffness = 1;
+                physBone.stiffnessCurve = linearCurve;
+                physBone.radius = 1;
+                physBone.radiusCurve = linearCurve;
+                physBone.pull = 1;
+                physBone.pullCurve = linearCurve;
+                nodes.Add(rootNode.transform, nodeId);
+                var parentNode = rootNode;
+                for (var depth = 1u; depth <= 4u; depth++)
+                {
+                    var childNode = new GameObject
+                    {
+                        transform =
+                        {
+                            parent = parentNode.transform
+                        }
+                    };
+                    nodes.Add(childNode.transform, new runtime.gltf.ObjectID(nodeId.ID + depth));
+                    parentNode = childNode;
+                }
+            }
+            var allMorphTargets = new Dictionary<string, (runtime.gltf.ObjectID, int)>();
+            var extensionUsed = new HashSet<string>();
+            var exporter = new VrmRootExporter(root, assetSaver, logger, nodes, allMorphTargets, extensionUsed);
+            var sb = exporter.ExportSpringBone();
+            Assert.That(sb.Springs, Is.Not.Null);
+            Assert.That(JsonConvert.SerializeObject(sb.Springs), Is.EqualTo(JsonConvert.SerializeObject(
+                new List<runtime.vrm.sb.Spring>
+                {
+                    new()
+                    {
+                        Name = new runtime.gltf.UnicodeString($"Node{nodeId.ID}"),
+                        Joints = new List<runtime.vrm.sb.Joint>
+                        {
+                            new()
+                            {
+                                Node = nodeId,
+                                HitRadius = 0,
+                                Stiffness = 0,
+                                DragForce = 0,
+                                GravityPower = 1,
+                                GravityDir = -System.Numerics.Vector3.UnitY
+                            },
+                            new()
+                            {
+                                Node = new runtime.gltf.ObjectID(nodeId.ID + 1),
+                                HitRadius = 0.25f,
+                                Stiffness = 0.25f,
+                                DragForce = 0.25f,
+                                GravityPower = 0.75f,
+                                GravityDir = -System.Numerics.Vector3.UnitY
+                            },
+                            new()
+                            {
+                                Node = new runtime.gltf.ObjectID(nodeId.ID + 2),
+                                HitRadius = 0.5f,
+                                Stiffness = 0.5f,
+                                DragForce = 0.5f,
+                                GravityPower = 0.5f,
+                                GravityDir = -System.Numerics.Vector3.UnitY
+                            },
+                            new()
+                            {
+                                Node = new runtime.gltf.ObjectID(nodeId.ID + 3),
+                                HitRadius = 0.75f,
+                                Stiffness = 0.75f,
+                                DragForce = 0.75f,
+                                GravityPower = 0.25f,
+                                GravityDir = -System.Numerics.Vector3.UnitY
+                            },
+                            new()
+                            {
+                                Node = new runtime.gltf.ObjectID(nodeId.ID + 4),
+                                HitRadius = 1,
+                                Stiffness = 1,
+                                DragForce = 1,
+                                GravityPower = 0,
+                                GravityDir = -System.Numerics.Vector3.UnitY
+                            }
+                        }
+                    }
+                })));
+            Assert.That(extensionUsed, Is.Empty);
+        }
 
         [Test]
         public void ExportPhysBoneChainedIgnore()
@@ -2043,6 +2266,7 @@ namespace com.github.hkrn
                     }
                 };
                 var physBone = rootNode.AddComponent<VRCPhysBone>();
+                physBone.integrationType = VRCPhysBoneBase.IntegrationType.Advanced;
                 physBone.multiChildType = VRCPhysBoneBase.MultiChildType.Ignore;
                 physBone.gravity = 1;
                 physBone.stiffness = 1;
@@ -2165,6 +2389,7 @@ namespace com.github.hkrn
                     }
                 };
                 var physBone = rootNode.AddComponent<VRCPhysBone>();
+                physBone.integrationType = VRCPhysBoneBase.IntegrationType.Advanced;
                 physBone.multiChildType = multiChildType;
                 physBone.gravity = 1;
                 physBone.stiffness = 1;
