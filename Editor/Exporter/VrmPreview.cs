@@ -32,6 +32,7 @@ namespace com.github.hkrn.nve.editor
         private static readonly int PropertyBumpMap = Shader.PropertyToID("_BumpMap");
         private static readonly int PropertyBumpScale = Shader.PropertyToID("_BumpScale");
         private static readonly int PropertyEmissionMap = Shader.PropertyToID("_EmissionMap");
+        private static readonly int PropertyEmissionColor = Shader.PropertyToID("_EmissionColor");
 
         private sealed class Node : IRenderFilterNode
         {
