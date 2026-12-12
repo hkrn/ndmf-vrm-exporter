@@ -223,7 +223,7 @@ namespace com.github.hkrn.nve.editor
             context.Log.Info($"VRM preview is {(enabled ? "enabled" : "disabled")}");
             return ExitCode.Success;
 #else
-            context.Log.Error("UniVRM >= 0.13.0 is required to call `set-preview` properly");
+            context.Log.Error("UniVRM >= 0.131.0 is required to call `set-preview` properly");
             return ExitCode.Failed;
 #endif // NVE_HAS_UNIVRM
         }
