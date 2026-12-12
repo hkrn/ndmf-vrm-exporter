@@ -2624,7 +2624,7 @@ namespace com.github.hkrn.nve.tests
             var mtoon = exporter.ExportMToon(material, mtoonTexture, materialExporter);
             Assert.That(JsonConvert.SerializeObject(mtoon), Is.EqualTo(JsonConvert.SerializeObject(new runtime.vrm.mtoon.MToon
             {
-                ShadeColorFactor = new System.Numerics.Vector3(0.82f, 0.76f, 0.85f),
+                ShadeColorFactor = new Color(0.82f, 0.76f, 0.85f).ToVector3(ColorSpace.Gamma, ColorSpace.Linear),
                 MatcapFactor = System.Numerics.Vector3.Zero,
                 ShadeMultiplyTexture = new runtime.gltf.material.TextureInfo
                 {
@@ -2694,6 +2694,8 @@ namespace com.github.hkrn.nve.tests
             var exporter = new VrmRootExporter(root, assetSaver, logger, nodes, allMorphTargets, extensionUsed);
             var material = new Material(Shader.Find("Hidden/lilToonOutline"));
             material.SetFloat($"_UseMatCap", 1);
+            material.SetFloat($"_MatCapBlend", 0.5f);
+            material.SetColor($"_MatCapColor", new Color(0, 0, 0, 0.5f));
             material.SetTexture($"_MatCapTex", Texture2D.whiteTexture);
             material.SetTexture($"_MatCapBlendMask", Texture2D.blackTexture);
             var mtoonTexture = new NdmfVrmExporter.MToonTexture();
@@ -2704,7 +2706,7 @@ namespace com.github.hkrn.nve.tests
             Assert.That(JsonConvert.SerializeObject(mtoon), Is.EqualTo(JsonConvert.SerializeObject(new runtime.vrm.mtoon.MToon
             {
                 ShadeColorFactor = System.Numerics.Vector3.One,
-                MatcapFactor = System.Numerics.Vector3.One,
+                MatcapFactor = new Color(0.25f, 0.25f, 0.25f).ToVector3(ColorSpace.Gamma, ColorSpace.Linear),
                 MatcapTexture = new runtime.gltf.material.TextureInfo
                 {
                     Index = new runtime.gltf.ObjectID(0),

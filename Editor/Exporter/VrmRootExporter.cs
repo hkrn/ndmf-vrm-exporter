@@ -652,9 +652,10 @@ namespace com.github.hkrn.nve.editor
                 if (matcapTexture)
                 {
                     var bakedMatCap = MaterialBaker.AutoBakeMatCap(assetSaver, material);
+                    var matcapFactor = GltfMaterialExporter.GetMatcapFactor(material);
                     mtoon.MatcapTexture =
                         exporter.ExportTextureInfoMToon(material, bakedMatCap, ColorSpace.Gamma, needsBlit: true, logger);
-                    mtoon.MatcapFactor = System.Numerics.Vector3.One;
+                    mtoon.MatcapFactor = new Color(matcapFactor, matcapFactor, matcapFactor).ToVector3(ColorSpace.Gamma, ColorSpace.Linear);
                 }
 
                 if (!component.enableMToonRimLight)

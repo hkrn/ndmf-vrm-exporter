@@ -451,6 +451,12 @@ namespace com.github.hkrn.nve.editor
             return new Color(color.r * factor, color.g * factor, color.b * factor, 1.0f).linear;
         }
 
+        internal static float GetMatcapFactor(Material originalMaterial)
+        {
+            return originalMaterial.GetFloat(PropertyMatCapBlend) *
+                   originalMaterial.GetColor(PropertyMatCapColor).a;
+        }
+
         internal Texture? ResolveTexture(runtime.gltf.material.TextureInfo? info)
         {
             return info == null
