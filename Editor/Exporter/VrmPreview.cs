@@ -23,15 +23,13 @@ namespace com.github.hkrn
         internal static readonly TogglablePreviewNode EnableNode =
             TogglablePreviewNode.Create(() => "VRM Preview", $"{NdmfVrmExporter.PackageJson.Name}/VrmPreview", false);
 
-        private static readonly int PropertyAlphaMode = Shader.PropertyToID("_AlphaMode");
         private static readonly int PropertyCutoff = Shader.PropertyToID("_Cutoff");
-        private static readonly int PropertyDoubleSided = Shader.PropertyToID("_DoubleSided");
+        private static readonly int PropertyCull = Shader.PropertyToID("_Cull");
         private static readonly int PropertyColor = Shader.PropertyToID("_Color");
         private static readonly int PropertyMainTex = Shader.PropertyToID("_MainTex");
         private static readonly int PropertyBumpMap = Shader.PropertyToID("_BumpMap");
         private static readonly int PropertyBumpScale = Shader.PropertyToID("_BumpScale");
         private static readonly int PropertyEmissionMap = Shader.PropertyToID("_EmissionMap");
-        private static readonly int PropertyEmissionColor = Shader.PropertyToID("_EmissionColor");
 
         private sealed class Node : IRenderFilterNode
         {
@@ -320,6 +318,10 @@ namespace com.github.hkrn
         private static Material CreateMToonMaterial(IAssetSaver assetSaver, NdmfVrmExporterComponent component,
             Material originalMaterial, GltfMaterialExporter materialExporter)
         {
+            var shaderName = originalMaterial.shader.name;
+            var isShaderLiltoon = true;
+            var overrides = GltfMaterialExporter.CreateExportOverrides(assetSaver, originalMaterial, component,
+                shaderName, ref isShaderLiltoon);
             var swappedMaterial = new Material(Shader.Find("VRM10/MToon10"));
             var mainTexture = originalMaterial.HasProperty(PropertyMainTex)
                 ? originalMaterial.GetTexture(PropertyMainTex)
@@ -334,30 +336,35 @@ namespace com.github.hkrn
                 materialExporter);
             var mtoonContext = new VRM10.MToon10.MToon10Context(swappedMaterial)
             {
-                AlphaMode = (VRM10.MToon10.MToon10AlphaMode)originalMaterial.GetIntOrDefault(PropertyAlphaMode, 0),
-                AlphaCutoff = originalMaterial.GetFloatOrDefault(PropertyCutoff, 0.0f),
+                AlphaMode = overrides.AlphaMode.GetValueOrDefault(GltfMaterialExporter.GetAlphaMode(originalMaterial, originalMaterial.shader.name)) switch
+                {
+                    runtime.gltf.material.AlphaMode.Mask => VRM10.MToon10.MToon10AlphaMode.Cutout,
+                    runtime.gltf.material.AlphaMode.Blend => VRM10.MToon10.MToon10AlphaMode.Transparent,
+                    runtime.gltf.material.AlphaMode.Opaque => VRM10.MToon10.MToon10AlphaMode.Opaque,
+                },
+                AlphaCutoff = overrides.AlphaCutoff.GetValueOrDefault(originalMaterial.GetFloatOrDefault(PropertyCutoff, 0.0f)),
                 DoubleSidedMode =
-                    (VRM10.MToon10.MToon10DoubleSidedMode)originalMaterial.GetIntOrDefault(PropertyDoubleSided, 0),
+                    originalMaterial.GetIntOrDefault(PropertyCull, 0) == 0
+                        ? VRM10.MToon10.MToon10DoubleSidedMode.On
+                        : VRM10.MToon10.MToon10DoubleSidedMode.Off,
                 BaseColorFactorSrgb = originalMaterial.GetColorOrDefault(PropertyColor, Color.white),
                 BaseColorTexture = mainTexture,
                 NormalTexture = originalMaterial.HasProperty(PropertyBumpMap)
                     ? originalMaterial.GetTexture(PropertyBumpMap)
                     : null,
                 NormalTextureScale = originalMaterial.GetFloatOrDefault(PropertyBumpScale, 1.0f),
-                EmissiveTexture = originalMaterial.HasProperty(PropertyEmissionMap)
-                    ? originalMaterial.GetTexture(PropertyEmissionMap)
-                    : null,
-                EmissiveFactorLinear = originalMaterial.GetColorOrDefault(PropertyEmissionColor, Color.black),
+                EmissiveTexture = overrides.EmissionTexture,
+                EmissiveFactorLinear = GltfMaterialExporter.GetLilToonEmissionColor(originalMaterial),
                 TransparentWithZWriteMode = mtoon.TransparentWithZWrite
                     ? VRM10.MToon10.MToon10TransparentWithZWriteMode.On
                     : VRM10.MToon10.MToon10TransparentWithZWriteMode.Off,
-                ShadeColorFactorSrgb = ToColor(mtoon.ShadeColorFactor),
+                ShadeColorFactorSrgb = ToColor(mtoon.ShadeColorFactor).gamma,
                 ShadeColorTexture = materialExporter.ResolveTexture(mtoon.ShadeMultiplyTexture),
                 ShadingShiftFactor = mtoon.ShadingShiftFactor,
                 ShadingShiftTexture = materialExporter.ResolveTexture(mtoon.ShadingShiftTexture),
                 ShadingToonyFactor = mtoon.ShadingToonyFactor,
                 GiEqualizationFactor = mtoon.GIEqualizationFactor,
-                MatcapColorFactorSrgb = ToColor(mtoon.MatcapFactor),
+                MatcapColorFactorSrgb = ToColor(mtoon.MatcapFactor).gamma,
                 MatcapTexture = materialExporter.ResolveTexture(mtoon.MatcapTexture),
                 ParametricRimColorFactorSrgb = ToColor(mtoon.ParametricRimColorFactor),
                 RimMultiplyTexture = materialExporter.ResolveTexture(mtoon.RimMultiplyTexture),
@@ -373,7 +380,7 @@ namespace com.github.hkrn
                 },
                 OutlineWidthFactor = mtoon.OutlineWidthFactor,
                 OutlineWidthMultiplyTexture = materialExporter.ResolveTexture(mtoon.OutlineWidthMultiplyTexture),
-                OutlineColorFactorSrgb = ToColor(mtoon.OutlineColorFactor),
+                OutlineColorFactorSrgb = ToColor(mtoon.OutlineColorFactor).gamma,
                 OutlineLightingMixFactor = mtoon.OutlineLightingMixFactor,
                 UvAnimationMaskTexture = materialExporter.ResolveTexture(mtoon.UVAnimationMaskTexture),
                 UvAnimationRotationSpeedFactor = mtoon.UVAnimationRotationSpeedFactor,
