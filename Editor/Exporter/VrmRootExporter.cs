@@ -1721,7 +1721,7 @@ namespace com.github.hkrn.nve.editor
                     return joint;
                 })
                 .ToList();
-            var colliders = (from pbCollider in pb.colliders
+            var allColliders = (from pbCollider in pb.colliders
                 select pbColliders.IndexOf(pbCollider)
                 into index
                 where index != -1
@@ -1731,7 +1731,7 @@ namespace com.github.hkrn.nve.editor
             var newColliderGroups = new HashSet<runtime.gltf.ObjectID>();
             foreach (var group in colliderGroups)
             {
-                if (colliders.Any(id => group.Colliders.IndexOf(id) != -1))
+                if (group.Colliders.All(id => allColliders.IndexOf(id) != -1))
                 {
                     newColliderGroups.Add(new runtime.gltf.ObjectID((uint)groupID));
                 }
