@@ -591,7 +591,7 @@ namespace com.github.hkrn.nve.editor
                         1.0f - (1.0f - shadowColor.b) * shadowStrength,
                         1.0f
                     );
-                    mtoon.ShadeColorFactor = shadeColorStrength.ToVector3();
+                    mtoon.ShadeColorFactor = shadeColorStrength.ToVector3(ColorSpace.Gamma, ColorSpace.Linear);
                     var shadowColorTex = lilToonMaterial.ShadowColorTexture;
                     mtoon.ShadeMultiplyTexture = shadowColorTex
                         ? exporter.ExportTextureInfoMToon(material, shadowColorTex, ColorSpace.Gamma,
@@ -630,7 +630,8 @@ namespace com.github.hkrn.nve.editor
                 var rimFp = rimFresnelPower / Mathf.Max(0.001f, rimBlur);
                 var rimLift = Mathf.Pow(1.0f - rimBorder, rimFresnelPower) * (1.0f - rimBlur);
                 mtoon.RimLightingMixFactor = 1.0f;
-                mtoon.ParametricRimColorFactor = lilToonMaterial.RimColor.ToVector3();
+                mtoon.ParametricRimColorFactor =
+                    lilToonMaterial.RimColor.ToVector3(ColorSpace.Gamma, ColorSpace.Linear);
                 mtoon.ParametricRimLiftFactor = rimLift;
                 mtoon.ParametricRimFresnelPowerFactor = rimFp;
                 if (Mathf.Approximately(lilToonMaterial.RimBlendMode, 3.0f))
