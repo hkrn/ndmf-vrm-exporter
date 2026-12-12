@@ -181,6 +181,54 @@ msgstr "Blink (Left)"
 msgid "component.expression.preset.blink.right"
 msgstr "Blink (Right)"
 
+msgid "component.expression.perfect-sync.open"
+msgstr "Add Perfect Sync Expressions…"
+
+msgid "component.expression.perfect-sync.tooltip"
+msgstr "Review matching blendshapes before adding Custom expressions."
+
+msgid "component.expression.perfect-sync.title"
+msgstr "Perfect Sync — {0}"
+
+msgid "component.expression.perfect-sync.expression"
+msgstr "Expression"
+
+msgid "component.expression.perfect-sync.mesh"
+msgstr "Mesh"
+
+msgid "component.expression.perfect-sync.shape"
+msgstr "Blendshape"
+
+msgid "component.expression.perfect-sync.weight"
+msgstr "Weight"
+
+msgid "component.expression.perfect-sync.not-found"
+msgstr "not found"
+
+msgid "component.expression.perfect-sync.already-set"
+msgstr "already set"
+
+msgid "component.expression.perfect-sync.inactive"
+msgstr "on an inactive mesh"
+
+msgid "component.expression.perfect-sync.ambiguous"
+msgstr "on multiple meshes"
+
+msgid "component.expression.perfect-sync.count"
+msgstr "{0} to add"
+
+msgid "component.expression.perfect-sync.clips"
+msgstr "Saves 50% animation clips to {0}/"
+
+msgid "component.expression.perfect-sync.cancel"
+msgstr "Cancel"
+
+msgid "component.expression.perfect-sync.add"
+msgstr "Add Selected ({0})"
+
+msgid "component.expression.perfect-sync.clip-error"
+msgstr "Could not save the animation clips to {0}. Check that the folder is writable, then try again."
+
 msgid "component.expression.name"
 msgstr "Expression Name"
 

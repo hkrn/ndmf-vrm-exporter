@@ -36,9 +36,7 @@ NDMF VRM Exporter としてそのような機能を持っていませんが、0.
 > [!NOTE]
 > パーフェクトシンクとは何かについては [VMagic Mirror](https://malaybaku.github.io/VMagicMirror/tips/perfect_sync/) の解説をご確認ください。なおパーフェクトシンクは VRM とセットで使われる傾向から誤解しがちですが、VRM の仕様ではありません
 
-対応していません。
-
-パーフェクトシンク対応のために必要とするすべてのブレンドシェイプが変換元アバターにあることが前提 [^1] で AAO の最適化を抑制する形で今後対応する可能性はありますが、NDMF VRM Exporter 自体はパーフェクトシンク対応のために必要とするブレンドシェイプを作成する機能はありません。
+はい。書き出す前に [`Expressions` → `Custom`](component.md#custom) の `Add Perfect Sync Expressions…` で、アバターにあるブレンドシェイプからパーフェクトシンクの表情を追加してください。アバターにないブレンドシェイプは作成しないため、一部しかない場合はその分の表情だけを書き出します。
 
 ## VRM Converter for VRChat の違いはなんですか？
 
@@ -195,7 +193,6 @@ Modular Avatar の [プラットフォームフィルター](https://modular-ava
 
 「[導入と使い方のその１](usage.md)」の方法だとプラットフォームフィルターが機能しないため、プラットフォームフィルターを利用する際は「その１」の方法で書き出さないようにしてください。これは NDMF VRM Exporter のアバターとしてではなく、VRChat のアバターとして書き出されるためです。
 
-[^1]: VRChat アバターがパーフェクトシンクに対応しているかどうかはアバターの商品説明に「パーフェクトシンク対応」が含まれていれば基本的に対応していると判断できます
 [^2]: 元々の開発の動機は VRM Converter for VRChat の VRM 1.0 への未対応によるものでした。しかし仮に対応できたとしても毎回手作業が必要になるのに対して極力自動化したい動機が別にあったのと VRChat のアバター着せ替えにおける一大勢力である Modular Avatar を中心とする NDMF 圏の恩恵を最大限受けられるようにするため NDMF プラグインとして実装した経緯があります。開発にあたって [lilycalInventory](https://lilxyzw.github.io/lilycalInventory/) の思想を設計上の参考にしています
 [^3]: MToon の実装はマットキャップがリムライトのサブセットという位置付けであり、また [仕様側の参照実装](https://github.com/vrm-c/vrm-specification/blob/b7ece9d9d9def99945bb0fc33804ed01bc2272a6/specification/VRMC_materials_mtoon-1.0/README.ja.md#implementation-2) としてもそれを肯定する形であるため、既定では無効な `Enable RimLight` を有効にしている場合はリムライトの設定と干渉する可能性がある点にも注意が必要
 [^4]: Avatar Optimizer 導入前提で NDMF VRM Exporter は Avatar Optimizer の「後」に実施するのに対して VRCQuestTools が Avatar Optimizer の「前」に実施するため。Avatar Optimizer 未導入の場合の扱いは未定義です

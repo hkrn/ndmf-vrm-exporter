@@ -857,6 +857,13 @@ namespace com.github.hkrn
                 property.gameObject = go.gameObject;
             }
 
+            if (GUILayout.Button(new GUIContent(Translator._("component.expression.perfect-sync.open"),
+                    Translator._("component.expression.perfect-sync.tooltip"))))
+            {
+                serializedObject.ApplyModifiedProperties();
+                ui.PerfectSyncWindow.Open(go);
+                serializedObject.Update();
+            }
             EditorGUILayout.PropertyField(_expressionCustomBlendShapes, GUIContent.none);
         }
 
