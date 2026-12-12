@@ -147,7 +147,7 @@ namespace com.github.hkrn.nve.editor.ui
         {
             return new NdmfVrmExporterPlatform.BuildLocationKey
             {
-                AvatarId = AvatarRoot.GetInstanceID(),
+                AvatarId = AvatarRoot.GetEntityId(),
                 SceneBuildId = SceneManager.GetActiveScene().buildIndex,
             };
         }
