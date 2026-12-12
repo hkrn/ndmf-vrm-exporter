@@ -17,7 +17,7 @@ namespace com.github.hkrn.nve.editor
         public readonly struct BuildLocationKey : IEquatable<BuildLocationKey>
         {
             public int SceneBuildId { get; init; }
-            public int AvatarId { get; init; }
+            public EntityId AvatarId { get; init; }
 
             public bool Equals(BuildLocationKey other)
             {

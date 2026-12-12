@@ -1137,21 +1137,21 @@ namespace com.github.hkrn.nve.editor
 
         private void StaleAllBlendShapeNamesIfChanged(Transform transform)
         {
-            var sourceId = transform ? transform.GetInstanceID() : 0;
-            if (sourceId == _lastTransformInstanceId)
+            var sourceId = transform ? transform.GetEntityId() : EntityId.None;
+            if (sourceId == _lastTransformEntityId)
             {
                 return;
             }
 
             _blendShapeNames.Clear();
-            _lastTransformInstanceId = sourceId;
+            _lastTransformEntityId = sourceId;
         }
 
         private static float LineHeight => EditorGUIUtility.singleLineHeight + EditorGUIUtility.standardVerticalSpacing;
 
         private List<string> _blendShapeNames = new();
         private ScriptableObject? _window;
-        private int _lastTransformInstanceId;
+        private EntityId _lastTransformEntityId;
     }
 
     internal static class Translator
