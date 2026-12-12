@@ -46,8 +46,7 @@ namespace com.github.hkrn.nve.editor
                 avatarRoot.name = avatarRoot.name[..^"(clone)".Length];
                 var exportPath = GetExportVrmFilePath(avatarRoot, directoryPath);
                 ExportVrmFile(avatarRoot, exportPath, context);
-                AssetDatabase.ImportAsset(exportPath, ImportAssetOptions.ForceSynchronousImport);
-                var exportAsset = AssetDatabase.LoadAssetAtPath<DefaultAsset>(exportPath);
+                var exportAsset = LoadExportedAsset(context, exportPath);
                 context.Result.Write(ObjectResolver.Describe(exportAsset));
                 return ExitCode.Success;
             }
@@ -177,8 +176,7 @@ namespace com.github.hkrn.nve.editor
 
                     AnimationExporter.Export(buildContext.AvatarRootObject, animation, outputDirectoryPath);
                     var exportPath = $"{outputDirectoryPath}/{animation.name}.vrma";
-                    AssetDatabase.ImportAsset(exportPath, ImportAssetOptions.ForceSynchronousImport);
-                    var exportAsset = AssetDatabase.LoadAssetAtPath<DefaultAsset>(exportPath);
+                    var exportAsset = LoadExportedAsset(context, exportPath);
                     context.Result.WriteRecord(ObjectResolver.Describe(exportAsset));
                     numProceededAnimationClips++;
                     logger.Info(
@@ -294,6 +292,24 @@ namespace com.github.hkrn.nve.editor
             return string.Join('/', ProjectPaths.AuthoringRoot, "NDMF VRM Exporter", "CliArtifacts",
                 SceneManager.GetActiveScene().name, avatarRoot.name, "Animations");
         }
+
+        private static GameObject LoadExportedAsset(CommandContext context, string exportPath)
+        {
+            const ImportAssetOptions options = ImportAssetOptions.ForceUpdate | ImportAssetOptions.ForceSynchronousImport;
+            AssetDatabase.ImportAsset(exportPath, options);
+            var exportAsset = AssetDatabase.LoadMainAssetAtPath(exportPath);
+            if (!exportAsset)
+            {
+                context.Log.Warning("Cannot import asset and will retry again...");
+                AssetDatabase.ImportAsset(exportPath, options);
+                exportAsset = AssetDatabase.LoadMainAssetAtPath(exportPath);
+            }
+
+            return exportAsset
+                ? (GameObject)exportAsset
+                : throw new UnityException("Cannot import asset");
+        }
+
     }
 }
 #endif // NVE_HAS_UNITY_PIPELINE
