@@ -23,7 +23,7 @@ namespace com.github.hkrn.nve.editor
     internal class NdmfVrmExporterCli
     {
         // ReSharper disable once UnusedMember.Global
-        [CliGroupCommand("com.github.hkrn.ndmf-vrm-exporter", "Export the avatar as VRM file in current scene",
+        [CliGroupCommand("ndmf.vrm_exporter", "Export the avatar as VRM file in current scene",
             MainThreadRequired = true,
             Effect = CommandEffect.Destructive)]
         internal static ExitCode Export(CommandContext context,
@@ -73,7 +73,7 @@ namespace com.github.hkrn.nve.editor
         }
 
         // ReSharper disable once UnusedMember.Global
-        [CliGroupCommand("com.github.hkrn.ndmf-vrm-exporter", "Writes glTF JSON only from exporting avatar in current scene",
+        [CliGroupCommand("ndmf.vrm_exporter", "Writes glTF JSON only from exporting avatar in current scene",
             MainThreadRequired = true,
             Effect = CommandEffect.Idempotent)]
         internal static ExitCode ExportJson(CommandContext context,
@@ -127,7 +127,7 @@ namespace com.github.hkrn.nve.editor
         }
 
         // ReSharper disable once UnusedMember.Global
-        [CliGroupCommand("com.github.hkrn.ndmf-vrm-exporter", "Export all animation clips as its VRMA files",
+        [CliGroupCommand("ndmf.vrm_exporter", "Export all animation clips as its VRMA files",
             MainThreadRequired = true,
             Effect = CommandEffect.Destructive)]
         internal static ExitCode ExportAllAnimations(CommandContext context,
@@ -171,18 +171,28 @@ namespace com.github.hkrn.nve.editor
                     {
                         numProceededAnimationClips++;
                         logger.Warning(
-                            $"The animation clip {animation} is not human motion and will be skipped");
+                            $"The animation clip {animation.name} is not human motion and will be skipped");
                         continue;
                     }
 
                     AnimationExporter.Export(buildContext.AvatarRootObject, animation, outputDirectoryPath);
+                    var exportPath = $"{outputDirectoryPath}/{animation.name}.vrma";
+                    AssetDatabase.ImportAsset(exportPath, ImportAssetOptions.ForceSynchronousImport);
+                    var exportAsset = AssetDatabase.LoadAssetAtPath<DefaultAsset>(exportPath);
+                    context.Result.WriteRecord(ObjectResolver.Describe(exportAsset));
+                    numProceededAnimationClips++;
                     logger.Info(
-                        $"The animation clip {animation} is exported ({numProceededAnimationClips}/{numTotalAnimationClips})");
+                        $"The animation clip {animation.name} is exported as {exportPath} ({numProceededAnimationClips}/{numTotalAnimationClips})");
                     context.CancellationToken.ThrowIfCancellationRequested();
                 }
 
                 logger.Info($"{numTotalAnimationClips} animations has been exported");
                 return ExitCode.Success;
+            }
+            catch (NdmfVrmExporterPlugin.ValidationException e)
+            {
+                context.Log.Error(e.ToString());
+                return ExitCode.InvalidUsage;
             }
             catch (Exception e)
             {
@@ -201,7 +211,7 @@ namespace com.github.hkrn.nve.editor
         }
 
         // ReSharper disable once UnusedMember.Global
-        [CliGroupCommand("com.github.hkrn.ndmf-vrm-exporter", "Set VRM preview option with UniVRM",
+        [CliGroupCommand("ndmf.vrm_exporter", "Set VRM preview option with UniVRM",
             MainThreadRequired = true,
             Effect = CommandEffect.Idempotent)]
         internal static ExitCode SetPreview(CommandContext context,
@@ -227,18 +237,18 @@ namespace com.github.hkrn.nve.editor
                 if (!item.gameObject.activeInHierarchy ||
                     (!string.IsNullOrEmpty(avatarName) && !item.gameObject.name.Equals(avatarName)))
                 {
-                    context.Log.Debug($"Found avatar {item.gameObject} will be skipped due to inactive or not matched");
+                    context.Log.Debug($"Found avatar {item.gameObject.name} will be skipped due to inactive or not matched");
                     continue;
                 }
 
                 if (!avatarRoot)
                 {
                     avatarRoot = item.gameObject;
-                    context.Log.Info($"Exporting avatar will be {avatarRoot}");
+                    context.Log.Info($"Exporting avatar will be {avatarRoot.name}");
                 }
                 else if (avatarRoot)
                 {
-                    context.Log.Warning($"Duplicated avatar {item.gameObject} will be ignored");
+                    context.Log.Warning($"Duplicated avatar {item.gameObject.name} will be ignored");
                 }
             }
 
