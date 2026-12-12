@@ -23,13 +23,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
-      version: ${{ steps.variables.outputs.version }}
+      version: ${{ steps.version.outputs.version }}
     env:
       MISE_ENV: ci
     permissions:
       artifact-metadata: write
       attestations: write
-      contents: read
+      contents: write
       id-token: write
     steps:
       # Checkout Local Repository
@@ -42,12 +42,12 @@ jobs:
         uses: jdx/mise-action@v5.2.8
 
       - name: Retrieve Package Version
+        id: version
         run: |
           echo "version=$(jq -r '.version' package.json)" >> "$GITHUB_ENV"
 
       # Configure the Environment Variables needed for releasing the Package
       - name: Set Environment Variables
-        id: variables
         run: |
           {
             echo "zipFile=${VARS_PACKAGE_NAME}-${version}.zip";
