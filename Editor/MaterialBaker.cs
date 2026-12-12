@@ -58,7 +58,7 @@ namespace com.github.hkrn
             if (bakeSecond)
             {
                 CopyFloat(hsvgMaterial, material, PropertyUseMainSecondTex);
-                CopyColor(hsvgMaterial, material, PropertyMainColorSecond);
+                CopyColor(hsvgMaterial, material, PropertyColorSecond);
                 CopyFloat(hsvgMaterial, material, PropertyMainSecondTexAngle);
                 CopyFloat(hsvgMaterial, material, PropertyMainSecondTexIsDecal);
                 CopyFloat(hsvgMaterial, material, PropertyMainSecondTexIsLeftOnly);
@@ -83,7 +83,7 @@ namespace com.github.hkrn
             if (bakeThird)
             {
                 CopyFloat(hsvgMaterial, material, PropertyUseMainThirdTex);
-                CopyColor(hsvgMaterial, material, PropertyMainColorThird);
+                CopyColor(hsvgMaterial, material, PropertyColorThird);
                 CopyFloat(hsvgMaterial, material, PropertyMainThirdTexAngle);
                 CopyFloat(hsvgMaterial, material, PropertyMainThirdTexIsDecal);
                 CopyFloat(hsvgMaterial, material, PropertyMainThirdTexIsLeftOnly);
@@ -145,7 +145,7 @@ namespace com.github.hkrn
             hsvgMaterial.SetVector(PropertyMainTexHsvg, lilConstants.defaultHSVG);
             hsvgMaterial.SetFloat(PropertyUseMainSecondTex, 1.0f);
             hsvgMaterial.SetFloat(PropertyUseMainThirdTex, 1.0f);
-            hsvgMaterial.SetColor(PropertyMainColorThird,
+            hsvgMaterial.SetColor(PropertyColorThird,
                 new Color(1.0f, 1.0f, 1.0f, material.GetFloat(PropertyShadowMainStrength)));
             hsvgMaterial.SetFloat(PropertyMainThirdTexBlendMode, 3.0f);
 
@@ -155,7 +155,7 @@ namespace com.github.hkrn
                 case 2:
                 {
                     var shadowSecondColor = material.GetColor(PropertyShadowSecondColor);
-                    hsvgMaterial.SetColor(PropertyMainColorSecond,
+                    hsvgMaterial.SetColor(PropertyColorSecond,
                         new Color(shadowSecondColor.r, shadowSecondColor.g, shadowSecondColor.b,
                             shadowSecondColor.a * shadowStrength));
                     hsvgMaterial.SetFloat(PropertyMainSecondTexBlendMode, 0.0f);
@@ -166,7 +166,7 @@ namespace com.github.hkrn
                 case 3:
                 {
                     var shadowThirdColor = material.GetColor(PropertyShadowThirdColor);
-                    hsvgMaterial.SetColor(PropertyMainColorThird,
+                    hsvgMaterial.SetColor(PropertyColorThird,
                         new Color(shadowThirdColor.r, shadowThirdColor.g, shadowThirdColor.b,
                             shadowThirdColor.a * shadowStrength));
                     hsvgMaterial.SetFloat(PropertyMainThirdTexBlendMode, 0.0f);
@@ -175,7 +175,7 @@ namespace com.github.hkrn
                     break;
                 }
                 default:
-                    hsvgMaterial.SetColor(PropertyMainColorSecond,
+                    hsvgMaterial.SetColor(PropertyColorSecond,
                         new Color(shadowColor.r, shadowColor.g, shadowColor.b, shadowStrength));
                     hsvgMaterial.SetFloat(PropertyMainSecondTexBlendMode, 0.0f);
                     hsvgMaterial.SetFloat(PropertyMainSecondTexAlphaMode, 0.0f);
@@ -441,9 +441,7 @@ namespace com.github.hkrn
         private static readonly int PropertyMainThirdBlendMask = Shader.PropertyToID("_Main3rdBlendMask");
         private static readonly int PropertyUseMainSecondTex = Shader.PropertyToID("_UseMain2ndTex");
         private static readonly int PropertyUseMainThirdTex = Shader.PropertyToID("_UseMain3rdTex");
-        private static readonly int PropertyMainColorThird = Shader.PropertyToID("_MainColor3rd");
         private static readonly int PropertyMainThirdTexBlendMode = Shader.PropertyToID("_Main3rdTexBlendMode");
-        private static readonly int PropertyMainColorSecond = Shader.PropertyToID("_MainColor2nd");
         private static readonly int PropertyMainSecondTexBlendMode = Shader.PropertyToID("_Main2ndTexBlendMode");
         private static readonly int PropertyMainSecondTexAlphaMode = Shader.PropertyToID("_Main2ndTexAlphaMode");
         private static readonly int PropertyMainThirdTexAlphaMode = Shader.PropertyToID("_Main3rdTexAlphaMode");
