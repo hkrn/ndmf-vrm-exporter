@@ -317,7 +317,7 @@ namespace com.github.hkrn.nve.editor
             var json = runtime.gltf.Document.SaveAsString(root);
             using var stream = new MemoryStream();
             exporter.Export(json, stream);
-            var outputPath = $"{outputDirectoryPath}/{AssetPathUtils.TrimCloneSuffix(humanoidAnimationClip.name)}.runtime.vrm.";
+            var outputPath = $"{outputDirectoryPath}/{AssetPathUtils.TrimCloneSuffix(humanoidAnimationClip.name)}.vrma";
             File.WriteAllBytes(outputPath, stream.ToArray());
         }
 
