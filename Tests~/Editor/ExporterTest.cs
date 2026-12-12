@@ -260,9 +260,8 @@ namespace com.github.hkrn
 
             material.SetInt($"_CullMode", 0);
             material.SetColor($"_Color", Color.magenta);
-            material.SetColor($"_EmissionColor", Color.white);
+            material.SetColor($"_EmissionColor", Color.black);
             material.SetTexture($"_MainTex", Texture2D.whiteTexture);
-            material.SetTexture($"_EmissionMap", Texture2D.blackTexture);
             material.SetTexture($"_BumpMap", Texture2D.normalTexture);
             material.SetTexture($"_OcclusionMap", Texture2D.grayTexture);
             material.SetTexture($"_MetallicGlossMap", Texture2D.redTexture);
@@ -281,7 +280,88 @@ namespace com.github.hkrn
                     AlphaMode = alphaMode,
                     AlphaCutoff = alphaCutoff,
                     DoubleSided = true,
-                    EmissiveFactor = System.Numerics.Vector3.One,
+                    EmissiveFactor = System.Numerics.Vector3.Zero,
+                    NormalTexture = new gltf.material.NormalTextureInfo
+                    {
+                        Index = new gltf.ObjectID(1),
+                        Scale = 0.5f,
+                        Extensions = new Dictionary<string, JToken>(),
+                    },
+                    OcclusionTexture = new gltf.material.OcclusionTextureInfo
+                    {
+                        Index = new gltf.ObjectID(2),
+                        Strength = 1,
+                        Extensions = new Dictionary<string, JToken>(),
+                    },
+                    PbrMetallicRoughness = new gltf.material.PbrMetallicRoughness
+                    {
+                        BaseColorFactor = new System.Numerics.Vector4(1, 0, 1, 1),
+                        BaseColorTexture = new gltf.material.TextureInfo
+                        {
+                            Index = new gltf.ObjectID(0),
+                            Extensions = new Dictionary<string, JToken>(),
+                        },
+                        MetallicRoughnessTexture = new gltf.material.TextureInfo
+                        {
+                            Index = new gltf.ObjectID(3),
+                            Extensions = new Dictionary<string, JToken>(),
+                        },
+                        MetallicFactor = 1,
+                        RoughnessFactor = 1,
+                    },
+                    Name = new gltf.UnicodeString("Material"),
+                })));
+        }
+
+        [TestCase(null, gltf.material.AlphaMode.Opaque, null)]
+        [TestCase("Transparent", gltf.material.AlphaMode.Blend, null)]
+        [TestCase("TransparentCutout", gltf.material.AlphaMode.Mask, 0.5f)]
+        public void ExportGltfEmissiveMaterial(string tag, gltf.material.AlphaMode alphaMode, float? alphaCutoff)
+        {
+            var root = CreateRootGameObject();
+            root.AddComponent<NdmfVrmExporterComponent>();
+            var extensionUsed = new HashSet<string>();
+            var shader = Shader.Find("Standard");
+            var material = new Material(shader)
+            {
+                name = "EmissiveMaterial(Clone)"
+            };
+            if (tag != null)
+            {
+                material.SetOverrideTag("RenderType", tag);
+            }
+
+            material.SetFloat($"_BumpScale", 0.5f);
+            if (alphaCutoff.HasValue)
+            {
+                material.SetFloat($"_Cutoff", alphaCutoff.Value);
+            }
+
+            material.SetInt($"_CullMode", 0);
+            material.SetColor($"_Color", Color.magenta);
+            material.SetColor($"_EmissionColor", Color.green);
+            material.SetTexture($"_MainTex", Texture2D.whiteTexture);
+            material.SetTexture($"_EmissionMap", Texture2D.blackTexture);
+            material.SetTexture($"_BumpMap", Texture2D.normalTexture);
+            material.SetTexture($"_OcclusionMap", Texture2D.grayTexture);
+            material.SetTexture($"_MetallicGlossMap", Texture2D.redTexture);
+            material.SetKeyword(new LocalKeyword(shader, "_EMISSION"), true);
+            var gltfRoot = NewEmptyGltfRoot();
+            var gltfExporter = new gltf.exporter.Exporter();
+            var materialExporter = new GltfMaterialExporter(gltfRoot, gltfExporter, extensionUsed);
+            var overrides = new GltfMaterialExporter.ExportOverrides
+            {
+                EnableNormalMap = true,
+                EmissiveStrength = 1,
+            };
+            var m = materialExporter.Export(material, overrides);
+            Assert.That(JsonConvert.SerializeObject(m), Is.EqualTo(JsonConvert.SerializeObject(
+                new gltf.material.Material
+                {
+                    AlphaMode = alphaMode,
+                    AlphaCutoff = alphaCutoff,
+                    DoubleSided = true,
+                    EmissiveFactor = new System.Numerics.Vector3(0.0f, 1.0f, 0.0f),
                     EmissiveTexture = new gltf.material.TextureInfo
                     {
                         Index = new gltf.ObjectID(1),
@@ -315,7 +395,7 @@ namespace com.github.hkrn
                         MetallicFactor = 1,
                         RoughnessFactor = 1,
                     },
-                    Name = new gltf.UnicodeString("Material"),
+                    Name = new gltf.UnicodeString("EmissiveMaterial"),
                 })));
         }
 

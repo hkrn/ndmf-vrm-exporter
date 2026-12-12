@@ -273,6 +273,44 @@ namespace com.github.hkrn
             return outTexture;
         }
 
+        public static Texture AutoBakeEmissionTexture(IAssetSaver assetSaver, Material material)
+        {
+            var mainTex = material.GetTexture(PropertyMainTex);
+            var emissionMap = material.GetTexture(PropertyEmissionMap);
+            var emissionBlendMask = material.GetTexture(PropertyEmissionBlendMask);
+            var emissionMainStrength = material.GetFloat(PropertyEmissionMainStrength);
+            // run bake
+            var hsvgMaterial = new Material(lilShaderManager.ltsbaker);
+
+            var mainTexName = mainTex ? mainTex.name : AssetPathUtils.TrimCloneSuffix(material.name);
+            var srcTexture = new Texture2D(2, 2);
+
+            var referenceMainTexture = LoadTexture(assetSaver, mainTex, ref srcTexture) ? srcTexture : Texture2D.whiteTexture;
+            hsvgMaterial.SetColor(PropertyColor, Color.white);
+            hsvgMaterial.SetTexture(PropertyMainTex, referenceMainTexture);
+            hsvgMaterial.SetVector(PropertyMainTexHsvg, lilConstants.defaultHSVG);
+            hsvgMaterial.SetTexture(PropertyMainGradationTex, Texture2D.whiteTexture);
+            hsvgMaterial.SetFloat(PropertyMainGradationStrength, 1.0f - emissionMainStrength);
+            hsvgMaterial.SetInt(PropertyUseMainSecondTex, 1);
+            hsvgMaterial.SetColor(PropertyColorSecond, Color.white);
+            hsvgMaterial.SetInt(PropertyMainSecondTexBlendMode, 3);
+            hsvgMaterial.SetTexture(PropertyMainSecondTex, emissionMap ? emissionMap : Texture2D.whiteTexture);
+            hsvgMaterial.SetInt(PropertyUseMainThirdTex, 1);
+            hsvgMaterial.SetColor(PropertyColorThird, Color.white);
+            hsvgMaterial.SetInt(PropertyMainThirdTexBlendMode, 3);
+            hsvgMaterial.SetTexture(PropertyMainThirdTex,
+                emissionBlendMask ? emissionBlendMask : Texture2D.whiteTexture);
+
+            var outTexture = RunBake(srcTexture, hsvgMaterial);
+            outTexture.name = $"{mainTexName}_{nameof(AutoBakeEmissionTexture)}";
+            assetSaver.SaveAsset(outTexture);
+
+            Object.DestroyImmediate(hsvgMaterial);
+            Object.DestroyImmediate(srcTexture);
+
+            return outTexture;
+        }
+
         private static Texture2D RunBake(Texture2D srcTexture, Material material,
             Texture2D? referenceTexture = null)
         {
@@ -399,6 +437,8 @@ namespace com.github.hkrn
         private static readonly int PropertyMainSecondTexBlendMode = Shader.PropertyToID("_Main2ndTexBlendMode");
         private static readonly int PropertyMainSecondTexAlphaMode = Shader.PropertyToID("_Main2ndTexAlphaMode");
         private static readonly int PropertyMainThirdTexAlphaMode = Shader.PropertyToID("_Main3rdTexAlphaMode");
+        private static readonly int PropertyColorThird = Shader.PropertyToID("_Color3rd");
+        private static readonly int PropertyColorSecond = Shader.PropertyToID("_Color2nd");
         private static readonly int PropertyAlphaMask = Shader.PropertyToID("_AlphaMask");
         private static readonly int PropertyMatCapColor = Shader.PropertyToID("_MatCapColor");
         private static readonly int PropertyMatCapTex = Shader.PropertyToID("_MatCapTex");
@@ -445,6 +485,13 @@ namespace com.github.hkrn
         private static readonly int PropertyAlphaMaskMode = Shader.PropertyToID("_AlphaMaskMode");
         private static readonly int PropertyAlphaMaskScale = Shader.PropertyToID("_AlphaMaskScale");
         private static readonly int PropertyAlphaMaskValue = Shader.PropertyToID("_AlphaMaskValue");
+        private static readonly int PropertyEmissionMap = Shader.PropertyToID("_EmissionMap");
+        private static readonly int PropertyEmissionBlendMask = Shader.PropertyToID("_EmissionBlendMask");
+        private static readonly int PropertyEmissionMainStrength = Shader.PropertyToID("_EmissionMainStrength");
+        private static readonly int PropertyMainSecondTexDecalAnimation = Shader.PropertyToID("_Main2ndTexDecalAnimation");
+        private static readonly int PropertyMainSecondTexDecalSubParam = Shader.PropertyToID("_Main2ndTexDecalSubParam");
+        private static readonly int PropertyMainThirdTexDecalAnimation = Shader.PropertyToID("_Main3rdTexDecalAnimation");
+        private static readonly int PropertyMainThirdTexDecalSubParam = Shader.PropertyToID("_Main3rdTexDecalSubParam");
     }
 #endif // NVE_HAS_LILTOON
 }
