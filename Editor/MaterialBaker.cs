@@ -336,13 +336,14 @@ namespace com.github.hkrn
             }
 
             var outTexture = new Texture2D(width, height, format, mipChain, linear, false);
-            var bufRT = RenderTexture.active;
-            var dstTexture = RenderTexture.GetTemporary(width, height);
+            var activeRenderTexture = RenderTexture.active;
+            var dstTexture = RenderTexture.GetTemporary(width, height, 0, RenderTextureFormat.ARGB32,
+                linear ? RenderTextureReadWrite.Linear : RenderTextureReadWrite.sRGB);
             Graphics.Blit(srcTexture, dstTexture, material);
             RenderTexture.active = dstTexture;
             outTexture.ReadPixels(new Rect(0, 0, width, height), 0, 0);
             outTexture.Apply();
-            RenderTexture.active = bufRT;
+            RenderTexture.active = activeRenderTexture;
             RenderTexture.ReleaseTemporary(dstTexture);
             return outTexture;
         }
@@ -363,9 +364,18 @@ namespace com.github.hkrn
             else if (baseTexture && assetSaver.IsTemporaryAsset(baseTexture))
             {
                 Object.DestroyImmediate(srcTexture);
-                var innerBaseTexture = baseTexture!;
-                srcTexture = new Texture2D(innerBaseTexture.width, innerBaseTexture.height);
-                Graphics.ConvertTexture(innerBaseTexture, srcTexture);
+                var width = baseTexture.width;
+                var height = baseTexture.height;
+                var rw = baseTexture.isDataSRGB ? RenderTextureReadWrite.sRGB : RenderTextureReadWrite.Linear;
+                srcTexture = new Texture2D(baseTexture.width, baseTexture.height);
+                var activeRenderTexture = RenderTexture.active;
+                var dstTexture = RenderTexture.GetTemporary(width, height, 0, RenderTextureFormat.ARGB32, rw);
+                Graphics.Blit(srcTexture, dstTexture);
+                RenderTexture.active = dstTexture;
+                srcTexture.ReadPixels(new Rect(0, 0, width, height), 0, 0);
+                srcTexture.Apply();
+                RenderTexture.active = activeRenderTexture;
+                RenderTexture.ReleaseTemporary(dstTexture);
             }
             else
             {
