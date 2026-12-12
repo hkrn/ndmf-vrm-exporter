@@ -440,6 +440,28 @@ namespace com.github.hkrn.nve.editor
             return config;
         }
 
+        internal static runtime.gltf.material.AlphaMode GetAlphaMode(Material subMeshMaterial, string shaderName)
+        {
+            if (shaderName.Contains("Cutout", StringComparison.Ordinal))
+            {
+                return runtime.gltf.material.AlphaMode.Mask;
+            }
+
+            if (shaderName.Contains("Transparent", StringComparison.Ordinal) ||
+                shaderName.Contains("Overlay", StringComparison.Ordinal))
+            {
+                return runtime.gltf.material.AlphaMode.Blend;
+            }
+
+            return subMeshMaterial.GetIntOrDefault(PropertyTransparentMode, 0) switch
+            {
+                0 => runtime.gltf.material.AlphaMode.Opaque,
+                1 => runtime.gltf.material.AlphaMode.Mask,
+                2 => runtime.gltf.material.AlphaMode.Blend,
+                _ => runtime.gltf.material.AlphaMode.Opaque
+            };
+        }
+
         internal static Color GetLilToonEmissionColor(Material originalMaterial)
         {
             if (originalMaterial.GetIntOrDefault(PropertyUseEmission, 0) == 0)
