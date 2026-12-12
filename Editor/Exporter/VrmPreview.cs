@@ -338,9 +338,9 @@ namespace com.github.hkrn
             {
                 AlphaMode = overrides.AlphaMode.GetValueOrDefault(GltfMaterialExporter.GetAlphaMode(originalMaterial, originalMaterial.shader.name)) switch
                 {
-                    runtime.gltf.material.AlphaMode.Mask => VRM10.MToon10.MToon10AlphaMode.Cutout,
-                    runtime.gltf.material.AlphaMode.Blend => VRM10.MToon10.MToon10AlphaMode.Transparent,
-                    runtime.gltf.material.AlphaMode.Opaque => VRM10.MToon10.MToon10AlphaMode.Opaque,
+                    gltf.material.AlphaMode.Mask => VRM10.MToon10.MToon10AlphaMode.Cutout,
+                    gltf.material.AlphaMode.Blend => VRM10.MToon10.MToon10AlphaMode.Transparent,
+                    gltf.material.AlphaMode.Opaque => VRM10.MToon10.MToon10AlphaMode.Opaque,
                 },
                 AlphaCutoff = overrides.AlphaCutoff.GetValueOrDefault(originalMaterial.GetFloatOrDefault(PropertyCutoff, 0.0f)),
                 DoubleSidedMode =

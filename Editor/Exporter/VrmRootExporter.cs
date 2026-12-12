@@ -1745,37 +1745,47 @@ namespace com.github.hkrn
             {
                 case VRCPhysBoneBase.LimitType.Angle:
                 {
+                    var rotation = Quaternion.Euler(pb.limitRotation);
+                    var offsetAngle = Vector3.Angle(Vector3.up,  rotation * Vector2.up);
+                    var maxAngleX = EvaluateCurve(pb.maxAngleXCurve, pb.maxAngleX, depthRatio);
                     limit = new vrm.sb.Limit
                     {
                         Cone = new vrm.sb.ConeLimit
                         {
-                            Angle = Mathf.Deg2Rad * EvaluateCurve(pb.maxAngleXCurve, pb.maxAngleX, depthRatio),
-                            Rotation = Quaternion.Euler(pb.limitRotation).ToQuaternionWithCoordinateSpace(),
+                            Angle = Mathf.Deg2Rad * (maxAngleX + offsetAngle),
+                            Rotation = rotation.ToQuaternionWithCoordinateSpace(),
                         }
                     };
                     break;
                 }
                 case VRCPhysBoneBase.LimitType.Hinge:
                 {
+                    var rotation = Quaternion.Euler(pb.limitRotation);
+                    var offsetAngle = Vector3.Angle(Vector3.up,  rotation * Vector2.up);
+                    var maxAngleX = EvaluateCurve(pb.maxAngleXCurve, pb.maxAngleX, depthRatio);
                     limit = new vrm.sb.Limit
                     {
                         Hinge = new vrm.sb.HingeLimit
                         {
-                            Angle = Mathf.Deg2Rad * EvaluateCurve(pb.maxAngleXCurve, pb.maxAngleX, depthRatio),
-                            Rotation = Quaternion.Euler(pb.limitRotation).ToQuaternionWithCoordinateSpace(),
+                            Angle = Mathf.Deg2Rad * (maxAngleX + offsetAngle),
+                            Rotation = rotation.ToQuaternionWithCoordinateSpace(),
                         }
                     };
                     break;
                 }
                 case VRCPhysBoneBase.LimitType.Polar:
                 {
+                    var rotation = Quaternion.Euler(pb.limitRotation);
+                    var offsetAngle = Vector3.Angle(Vector3.up,  rotation * Vector2.up);
+                    var pitch = EvaluateCurve(pb.maxAngleXCurve, pb.maxAngleX, depthRatio);
+                    var yaw = EvaluateCurve(pb.maxAngleZCurve, pb.maxAngleZ, depthRatio);
                     limit = new vrm.sb.Limit
                     {
                         Spherical = new vrm.sb.SphericalLimit
                         {
-                            Pitch = Mathf.Deg2Rad * EvaluateCurve(pb.maxAngleXCurve, pb.maxAngleX, depthRatio),
-                            Yaw = Mathf.Deg2Rad * EvaluateCurve(pb.maxAngleZCurve, pb.maxAngleZ, depthRatio),
-                            Rotation = Quaternion.Euler(pb.limitRotation).ToQuaternionWithCoordinateSpace(),
+                            Pitch = Mathf.Deg2Rad * (pitch + offsetAngle),
+                            Yaw = Mathf.Deg2Rad * (yaw + offsetAngle),
+                            Rotation = rotation.ToQuaternionWithCoordinateSpace(),
                         }
                     };
                     break;

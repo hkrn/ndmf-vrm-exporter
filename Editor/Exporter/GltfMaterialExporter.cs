@@ -436,25 +436,25 @@ namespace com.github.hkrn
             return config;
         }
 
-        internal static runtime.gltf.material.AlphaMode GetAlphaMode(Material subMeshMaterial, string shaderName)
+        internal static gltf.material.AlphaMode GetAlphaMode(Material subMeshMaterial, string shaderName)
         {
             if (shaderName.Contains("Cutout", StringComparison.Ordinal))
             {
-                return runtime.gltf.material.AlphaMode.Mask;
+                return gltf.material.AlphaMode.Mask;
             }
 
             if (shaderName.Contains("Transparent", StringComparison.Ordinal) ||
                 shaderName.Contains("Overlay", StringComparison.Ordinal))
             {
-                return runtime.gltf.material.AlphaMode.Blend;
+                return gltf.material.AlphaMode.Blend;
             }
 
             return subMeshMaterial.GetIntOrDefault(PropertyTransparentMode, 0) switch
             {
-                0 => runtime.gltf.material.AlphaMode.Opaque,
-                1 => runtime.gltf.material.AlphaMode.Mask,
-                2 => runtime.gltf.material.AlphaMode.Blend,
-                _ => runtime.gltf.material.AlphaMode.Opaque
+                0 => gltf.material.AlphaMode.Opaque,
+                1 => gltf.material.AlphaMode.Mask,
+                2 => gltf.material.AlphaMode.Blend,
+                _ => gltf.material.AlphaMode.Opaque
             };
         }
 
