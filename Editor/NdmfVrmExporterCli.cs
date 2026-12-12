@@ -45,7 +45,7 @@ namespace com.github.hkrn.nve.editor
                 avatarRoot = UnityEngine.Object.Instantiate(originAvatarRoot);
                 avatarRoot.name = avatarRoot.name[..^"(clone)".Length];
                 var exportPath = GetExportVrmFilePath(avatarRoot, directoryPath);
-                ExportVrmFile(avatarRoot, exportPath, context);
+                ExportVrmFile(context, avatarRoot, exportPath);
                 var exportAsset = LoadExportedAsset(context, exportPath);
                 context.Result.Write(ObjectResolver.Describe(exportAsset));
                 return ExitCode.Success;
@@ -253,7 +253,7 @@ namespace com.github.hkrn.nve.editor
             return avatarRoot;
         }
 
-        private static void ExportVrmFile(GameObject avatarRoot, string exportPath, CommandContext context)
+        private static void ExportVrmFile(CommandContext context, GameObject avatarRoot, string exportPath)
         {
             var platform = new NdmfVrmExporterPlatform(new PipelineLogger(context.Log));
             using var scope = new AmbientPlatform.Scope(platform);
