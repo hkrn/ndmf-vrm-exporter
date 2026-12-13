@@ -57,13 +57,17 @@ namespace com.github.hkrn.nve.editor.ui
             set
             {
                 NdmfVrmExporterComponent component = null;
-                var enabled = value && value.TryGetComponent(out component)
+                var enabled = value && value.activeInHierarchy && value.TryGetComponent(out component)
                                     && component.HasAuthor && component.HasLicenseUrl;
                 _exportButton.SetEnabled(enabled);
                 _messageLabel.style.display = enabled ? DisplayStyle.None : DisplayStyle.Flex;
                 if (!enabled)
                 {
-                    if (component)
+                    if (!value || !value.activeInHierarchy)
+                    {
+                        _messageLabel.text = Translator._("component.validation.invisible");
+                    }
+                    else if (component)
                     {
                         if (!component.HasAuthor)
                         {
