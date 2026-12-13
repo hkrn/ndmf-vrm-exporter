@@ -7,6 +7,9 @@ msgstr ""
 msgid "component.output.path"
 msgstr "Generated VRM file will be exported to \"{0}\""
 
+msgid "component.validation.invisible"
+msgstr "The avatar is invisible"
+
 msgid "component.validation.author"
 msgstr "Authors is required"
 
