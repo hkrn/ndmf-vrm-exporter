@@ -1525,19 +1525,24 @@ namespace com.github.hkrn.nve.editor
             colliderGroups.Add(colliderGroup);
         }
 
-        private static bool RetrieveSpringBoneChainTransforms(Transform transform, ref List<List<Transform>> chains)
+        private static bool RetrieveSpringBoneChainTransforms(Transform transform, HashSet<Transform> allIgnoreTransforms, ref List<List<Transform>> chains)
         {
             var numChildren = 0;
+            var newAllIgnoreTransforms = new HashSet<Transform>(allIgnoreTransforms);
+            if (transform.TryGetComponent<VRCPhysBone>(out var component))
+            {
+                newAllIgnoreTransforms.UnionWith(component.ignoreTransforms);
+            }
             for (var i = 0; i < transform.childCount; i++)
             {
                 var child = transform.GetChild(i);
-                if (!child)
+                if (!child || newAllIgnoreTransforms.Contains(child))
                 {
                     continue;
                 }
 
                 chains.Last().Add(child);
-                if (RetrieveSpringBoneChainTransforms(child, ref chains))
+                if (RetrieveSpringBoneChainTransforms(child, newAllIgnoreTransforms, ref chains))
                 {
                     chains.Add(new List<Transform>());
                 }
@@ -1612,7 +1617,19 @@ namespace com.github.hkrn.nve.editor
             {
                 new() { rootTransform }
             };
-            RetrieveSpringBoneChainTransforms(rootTransform, ref chains);
+            var allIgnoreTransforms = new HashSet<Transform>();
+            if (pb.ignoreOtherPhysBones)
+            {
+                allIgnoreTransforms.UnionWith(pb.ignoreTransforms);
+                foreach (Transform transform in rootTransform.GetComponentInChildren<Transform>(true))
+                {
+                    if (transform != rootTransform && transform.TryGetComponent<VRCPhysBone>(out _))
+                    {
+                        allIgnoreTransforms.Add(transform);
+                    }
+                }
+            }
+            RetrieveSpringBoneChainTransforms(rootTransform, allIgnoreTransforms, ref chains);
             var newChains = chains.Where(chain => chain.Count != 0).Select(ImmutableList.CreateRange)
                 .ToImmutableList();
             var hasChainBranch = newChains.Count > 1;
