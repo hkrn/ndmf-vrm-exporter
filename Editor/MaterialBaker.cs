@@ -351,22 +351,40 @@ namespace com.github.hkrn
 
             Object.DestroyImmediate(hsvgMaterial);
             Object.DestroyImmediate(scratchTexture);
+            Object.DestroyImmediate(scratchEmissionMap);
+            Object.DestroyImmediate(scratchEmissionBlendMask);
 
             return outTexture;
         }
 
-        private static Texture2D RunBake(Texture2D srcTexture, Material material, int width = 4096, int height = 4096)
+        private static Texture2D RunBake(Texture2D srcTexture, Material material, int width = 0, int height = 0)
         {
             var format = TextureFormat.ARGB32;
             var mipChain = false;
             var linear = false;
             if (srcTexture)
             {
-                width = srcTexture.width;
-                height = srcTexture.height;
+                if (width <= 0)
+                {
+                    width = srcTexture.width;
+                }
+
+                if (height <= 0)
+                {
+                    height = srcTexture.height;
+                }
+
                 format = srcTexture.format;
                 mipChain = srcTexture.mipmapCount > 1;
                 linear = !srcTexture.isDataSRGB;
+            }
+            if (width <= 0)
+            {
+                width = 4096;
+            }
+            if (height <= 0)
+            {
+                height = 4096;
             }
 
             var outTexture = new Texture2D(width, height, format, mipChain, linear, false);
