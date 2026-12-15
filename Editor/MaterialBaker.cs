@@ -283,9 +283,52 @@ namespace com.github.hkrn
             var hsvgMaterial = new Material(lilShaderManager.ltsbaker);
 
             var mainTexName = mainTex ? mainTex.name : AssetPathUtils.TrimCloneSuffix(material.name);
-            var srcTexture = new Texture2D(2, 2);
+            var scratchTexture = new Texture2D(2, 2);
+            var scratchEmissionMap = new Texture2D(2, 2);
+            var scratchEmissionBlendMask = new Texture2D(2, 2);
+            var referenceMainTexture = LoadTexture(assetSaver, mainTex, ref scratchTexture) ? scratchTexture : Texture2D.whiteTexture;
 
-            var referenceMainTexture = LoadTexture(assetSaver, mainTex, ref srcTexture) ? srcTexture : Texture2D.whiteTexture;
+            static void PremultiplyAlpha(Texture2D texture)
+            {
+                var pixels = texture.GetPixels();
+                var length = pixels.Length;
+                for (var i = 0; i < length; i++)
+                {
+                    var pixel = pixels[i];
+                    pixels[i] = new Color(pixel.r * pixel.a, pixel.g * pixel.a, pixel.b * pixel.a, 1.0f);
+                }
+                texture.SetPixels(pixels);
+                texture.Apply();
+            }
+
+            Texture emissionTexture = Texture2D.whiteTexture;
+            if (emissionMap)
+            {
+                if (LoadTexture(assetSaver, emissionMap, ref scratchEmissionMap))
+                {
+                    PremultiplyAlpha(scratchEmissionMap);
+                    emissionTexture = scratchEmissionMap;
+                }
+                else
+                {
+                    emissionTexture = emissionMap;
+                }
+            }
+
+            Texture emissionBlendMaskTexture = Texture2D.whiteTexture;
+            if (emissionBlendMask)
+            {
+                if (LoadTexture(assetSaver, emissionBlendMask, ref scratchEmissionBlendMask))
+                {
+                    PremultiplyAlpha(scratchEmissionBlendMask);
+                    emissionBlendMaskTexture = scratchEmissionBlendMask;
+                }
+                else
+                {
+                    emissionBlendMaskTexture = emissionBlendMask;
+                }
+            }
+
             hsvgMaterial.SetColor(PropertyColor, Color.white);
             hsvgMaterial.SetTexture(PropertyMainTex, referenceMainTexture);
             hsvgMaterial.SetVector(PropertyMainTexHsvg, lilConstants.defaultHSVG);
@@ -294,39 +337,30 @@ namespace com.github.hkrn
             hsvgMaterial.SetInt(PropertyUseMainSecondTex, 1);
             hsvgMaterial.SetColor(PropertyColorSecond, Color.white);
             hsvgMaterial.SetInt(PropertyMainSecondTexBlendMode, 3);
-            hsvgMaterial.SetTexture(PropertyMainSecondTex, emissionMap ? emissionMap : Texture2D.whiteTexture);
+            hsvgMaterial.SetTexture(PropertyMainSecondTex, emissionTexture);
             hsvgMaterial.SetInt(PropertyUseMainThirdTex, 1);
             hsvgMaterial.SetColor(PropertyColorThird, Color.white);
             hsvgMaterial.SetInt(PropertyMainThirdTexBlendMode, 3);
-            hsvgMaterial.SetTexture(PropertyMainThirdTex,
-                emissionBlendMask ? emissionBlendMask : Texture2D.whiteTexture);
+            hsvgMaterial.SetTexture(PropertyMainThirdTex, emissionBlendMaskTexture);
 
-            var outTexture = RunBake(srcTexture, hsvgMaterial);
+            var width = Mathf.Max(scratchTexture.width, emissionMap ? emissionMap.width : 0, emissionBlendMask ? emissionBlendMask.width : 0);
+            var height = Mathf.Max(scratchTexture.height, emissionMap ? emissionMap.height : 0, emissionBlendMask ? emissionBlendMask.height : 0);
+            var outTexture = RunBake(scratchTexture, hsvgMaterial, width, height);
             outTexture.name = $"{mainTexName}_{nameof(AutoBakeEmissionTexture)}";
             assetSaver.SaveAsset(outTexture);
 
             Object.DestroyImmediate(hsvgMaterial);
-            Object.DestroyImmediate(srcTexture);
+            Object.DestroyImmediate(scratchTexture);
 
             return outTexture;
         }
 
-        private static Texture2D RunBake(Texture2D srcTexture, Material material,
-            Texture2D? referenceTexture = null)
+        private static Texture2D RunBake(Texture2D srcTexture, Material material, int width = 4096, int height = 4096)
         {
-            int width = 4096, height = 4096;
             var format = TextureFormat.ARGB32;
             var mipChain = false;
             var linear = false;
-            if (referenceTexture)
-            {
-                width = referenceTexture!.width;
-                height = referenceTexture.height;
-                format = referenceTexture.format;
-                mipChain = referenceTexture.mipmapCount > 1;
-                linear = !referenceTexture.isDataSRGB;
-            }
-            else if (srcTexture)
+            if (srcTexture)
             {
                 width = srcTexture.width;
                 height = srcTexture.height;
@@ -370,7 +404,7 @@ namespace com.github.hkrn
                 srcTexture = new Texture2D(baseTexture.width, baseTexture.height);
                 var activeRenderTexture = RenderTexture.active;
                 var dstTexture = RenderTexture.GetTemporary(width, height, 0, RenderTextureFormat.ARGB32, rw);
-                Graphics.Blit(srcTexture, dstTexture);
+                Graphics.Blit(baseTexture, dstTexture);
                 RenderTexture.active = dstTexture;
                 srcTexture.ReadPixels(new Rect(0, 0, width, height), 0, 0);
                 srcTexture.Apply();

@@ -173,7 +173,16 @@ namespace com.github.hkrn
             if (overrides.EmissionColorFactor.HasValue)
             {
                 // already linear color space at GetLilToonEmissionColor
-                material.EmissiveFactor = overrides.EmissionColorFactor.Value.ToVector3();
+                var factor = overrides.EmissionColorFactor.Value.ToVector3();
+                factor = new System.Numerics.Vector3(Mathf.Max(factor.X, 0.0f), Mathf.Max(factor.Y, 0.0f),
+                    Mathf.Max(factor.Z, 0.0f));
+                var emissiveStrength = Mathf.Max(factor.X, factor.Y, factor.Z);
+                if (emissiveStrength > 1.0f)
+                {
+                    factor /= emissiveStrength;
+                    AddEmissiveStrengthExtension(emissiveStrength, material);
+                }
+                material.EmissiveFactor = factor;
                 ExportEmissionTexture(source, material, overrides);
             }
             else if (source.IsKeywordEnabled("_EMISSION"))
