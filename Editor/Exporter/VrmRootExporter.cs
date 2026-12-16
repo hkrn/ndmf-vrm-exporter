@@ -69,6 +69,7 @@ namespace com.github.hkrn
             public Color RimColor => _material.GetColor(PropertyRimColor);
             public float RimBlendMode => _material.GetFloat(PropertyRimBlendMode);
             public bool HasMatCap => !Mathf.Approximately(_material.GetFloat(PropertyUseMatCap), 0.0f);
+            public bool HasOutline => !Mathf.Approximately(_material.GetFloat(PropertyUseOutline), 0.0f);
             public float MatCapBlendMode => _material.GetFloat(PropertyMatCapBlendMode);
             public float OutlineWidth => _material.GetFloat(PropertyOutlineWidth);
             public Color OutlineColor => _material.GetColor(PropertyOutlineColor);
@@ -93,6 +94,7 @@ namespace com.github.hkrn
             private static readonly int PropertyRimColor = Shader.PropertyToID("_RimColor");
             private static readonly int PropertyRimBlendMode = Shader.PropertyToID("_RimBlendMode");
             private static readonly int PropertyUseMatCap = Shader.PropertyToID("_UseMatCap");
+            private static readonly int PropertyUseOutline = Shader.PropertyToID("_UseOutline");
             private static readonly int PropertyMatCapBlendMode = Shader.PropertyToID("_MatCapBlendMode");
             private static readonly int PropertyOutlineWidth = Shader.PropertyToID("_OutlineWidth");
             private static readonly int PropertyOutlineColor = Shader.PropertyToID("_OutlineColor");
@@ -586,7 +588,7 @@ namespace com.github.hkrn
                         1.0f - (1.0f - shadowColor.b) * shadowStrength,
                         1.0f
                     );
-                    mtoon.ShadeColorFactor = shadeColorStrength.ToVector3();
+                    mtoon.ShadeColorFactor = shadeColorStrength.ToVector3(ColorSpace.Gamma, ColorSpace.Linear);
                     var shadowColorTex = lilToonMaterial.ShadowColorTexture;
                     mtoon.ShadeMultiplyTexture = shadowColorTex
                         ? exporter.ExportTextureInfoMToon(material, shadowColorTex, ColorSpace.Gamma,
@@ -625,7 +627,8 @@ namespace com.github.hkrn
                 var rimFp = rimFresnelPower / Mathf.Max(0.001f, rimBlur);
                 var rimLift = Mathf.Pow(1.0f - rimBorder, rimFresnelPower) * (1.0f - rimBlur);
                 mtoon.RimLightingMixFactor = 1.0f;
-                mtoon.ParametricRimColorFactor = lilToonMaterial.RimColor.ToVector3();
+                mtoon.ParametricRimColorFactor =
+                    lilToonMaterial.RimColor.ToVector3(ColorSpace.Gamma, ColorSpace.Linear);
                 mtoon.ParametricRimLiftFactor = rimLift;
                 mtoon.ParametricRimFresnelPowerFactor = rimFp;
                 if (Mathf.Approximately(lilToonMaterial.RimBlendMode, 3.0f))
@@ -646,9 +649,10 @@ namespace com.github.hkrn
                 if (matcapTexture)
                 {
                     var bakedMatCap = MaterialBaker.AutoBakeMatCap(assetSaver, material);
+                    var matcapFactor = GltfMaterialExporter.GetMatcapFactor(material);
                     mtoon.MatcapTexture =
                         exporter.ExportTextureInfoMToon(material, bakedMatCap, ColorSpace.Gamma, needsBlit: true);
-                    mtoon.MatcapFactor = System.Numerics.Vector3.One;
+                    mtoon.MatcapFactor = new Color(matcapFactor, matcapFactor, matcapFactor).ToVector3(ColorSpace.Gamma, ColorSpace.Linear);
                 }
 
                 if (!component.enableMToonRimLight)
@@ -662,13 +666,13 @@ namespace com.github.hkrn
 
             var shaderName = material.shader.name;
             var isOutline = shaderName.Contains("Outline");
-            if (component.enableMToonOutline && isOutline)
+            if (component.enableMToonOutline && isOutline && lilToonMaterial.HasOutline)
             {
                 var outlineWidthTexture = lilToonMaterial.OutlineWidthMask;
                 mtoon.OutlineWidthMode = vrm.mtoon.OutlineWidthMode.WorldCoordinates;
                 mtoon.OutlineLightingMixFactor = 1.0f;
                 mtoon.OutlineWidthFactor = lilToonMaterial.OutlineWidth * 0.01f;
-                mtoon.OutlineColorFactor = lilToonMaterial.OutlineColor.ToVector3();
+                mtoon.OutlineColorFactor = lilToonMaterial.OutlineColor.ToVector3(ColorSpace.Gamma, ColorSpace.Linear);
                 mtoon.OutlineWidthMultiplyTexture =
                     exporter.ExportTextureInfoMToon(material, outlineWidthTexture, ColorSpace.Linear,
                         needsBlit: true);
@@ -1510,19 +1514,24 @@ namespace com.github.hkrn
             colliderGroups.Add(colliderGroup);
         }
 
-        private static bool RetrieveSpringBoneChainTransforms(Transform transform, ref List<List<Transform>> chains)
+        private static bool RetrieveSpringBoneChainTransforms(Transform transform, HashSet<Transform> allIgnoreTransforms, ref List<List<Transform>> chains)
         {
             var numChildren = 0;
+            var newAllIgnoreTransforms = new HashSet<Transform>(allIgnoreTransforms);
+            if (transform.TryGetComponent<VRCPhysBone>(out var component))
+            {
+                newAllIgnoreTransforms.UnionWith(component.ignoreTransforms);
+            }
             for (var i = 0; i < transform.childCount; i++)
             {
                 var child = transform.GetChild(i);
-                if (!child || child is null)
+                if (!child || newAllIgnoreTransforms.Contains(child))
                 {
                     continue;
                 }
 
                 chains.Last().Add(child);
-                if (RetrieveSpringBoneChainTransforms(child, ref chains))
+                if (RetrieveSpringBoneChainTransforms(child, newAllIgnoreTransforms, ref chains))
                 {
                     chains.Add(new List<Transform>());
                 }
@@ -1597,7 +1606,19 @@ namespace com.github.hkrn
             {
                 new() { rootTransform }
             };
-            RetrieveSpringBoneChainTransforms(rootTransform, ref chains);
+            var allIgnoreTransforms = new HashSet<Transform>();
+            if (pb.ignoreOtherPhysBones)
+            {
+                allIgnoreTransforms.UnionWith(pb.ignoreTransforms);
+                foreach (Transform transform in rootTransform.GetComponentInChildren<Transform>(true))
+                {
+                    if (transform != rootTransform && transform.TryGetComponent<VRCPhysBone>(out _))
+                    {
+                        allIgnoreTransforms.Add(transform);
+                    }
+                }
+            }
+            RetrieveSpringBoneChainTransforms(rootTransform, allIgnoreTransforms, ref chains);
             var newChains = chains.Where(chain => chain.Count != 0).Select(ImmutableList.CreateRange)
                 .ToImmutableList();
             var hasChainBranch = newChains.Count > 1;
@@ -1658,31 +1679,36 @@ namespace com.github.hkrn
 
                     var depthRatio = FindTransformDepth(transform, rootTransform);
                     var gravity = EvaluateCurve(pb.gravityCurve, pb.gravity, depthRatio);
+                    var gravityFalloff = EvaluateCurve(pb.gravityFalloffCurve, pb.gravityFalloff, depthRatio);
                     var stiffness = EvaluateCurve(pb.stiffnessCurve, pb.stiffness, depthRatio);
                     var hitRadius = EvaluateCurve(pb.radiusCurve, pb.radius, depthRatio);
                     var pull = EvaluateCurve(pb.pullCurve, pb.pull, depthRatio);
                     var immobile = EvaluateCurve(pb.immobileCurve, pb.immobile, depthRatio) * 0.5f;
-                    float stiffnessFactor, pullFactor;
-                    if (pb.limitType != VRCPhysBoneBase.LimitType.None && !centerNode.HasValue)
+                    var spring = EvaluateCurve(pb.springCurve, pb.spring, depthRatio);
+                    var isSimplified = pb.integrationType == VRCPhysBoneBase.IntegrationType.Simplified;
+                    var force = isSimplified ? pull + spring : stiffness;
+                    var drag = isSimplified ? Mathf.Clamp01(1.0f - spring) : pull;
+                    float forceFactor, dragFactor;
+                    if (!component.IsSpringBoneLimitEnabled && pb.limitType != VRCPhysBoneBase.LimitType.None && !centerNode.HasValue)
                     {
                         var maxAngleX = EvaluateCurve(pb.maxAngleXCurve, pb.maxAngleX, depthRatio);
-                        stiffnessFactor = maxAngleX > 0.0f ? 1.0f / Mathf.Clamp01(maxAngleX / 180.0f) : 0.0f;
-                        pullFactor = stiffnessFactor * 0.5f;
+                        forceFactor = maxAngleX > 0.0f ? 1.0f / Mathf.Clamp01(maxAngleX / 180.0f) : 0.0f;
+                        dragFactor = forceFactor * 0.5f;
                     }
                     else
                     {
-                        stiffnessFactor = 1.0f;
-                        pullFactor = 1.0f;
+                        forceFactor = 1.0f;
+                        dragFactor = 1.0f;
                     }
 
                     var joint = new vrm.sb.Joint
                     {
                         Node = nodeID.Value,
                         HitRadius = hitRadius,
-                        Stiffness = immobile + stiffness * stiffnessFactor,
-                        GravityPower = gravity,
+                        Stiffness = immobile + force * forceFactor,
+                        GravityPower = gravity * (1.0f - Mathf.Clamp01(gravityFalloff)),
                         GravityDir = -System.Numerics.Vector3.UnitY,
-                        DragForce = Mathf.Clamp01(immobile + pull * pullFactor),
+                        DragForce = Mathf.Clamp01(immobile + drag * dragFactor),
                     };
                     var limit = component.IsSpringBoneLimitEnabled ? ConvertSpringLimit(pb, depthRatio) : null;
                     if (limit == null)
@@ -1693,7 +1719,7 @@ namespace com.github.hkrn
                     joint.Extensions ??= new Dictionary<string, JToken>();
                     joint.Extensions.Add(VrmcSpringBoneLimit, vrm.Document.SaveAsNode(new vrm.sb.SpringLimit
                     {
-                        SpecVersion = "1.0-draft",
+                        SpecVersion = "1.0",
                         Limit = limit,
                     }));
                     _extensionUsed.Add(VrmcSpringBoneLimit);
@@ -1701,7 +1727,7 @@ namespace com.github.hkrn
                     return joint;
                 })
                 .ToList();
-            var colliders = (from pbCollider in pb.colliders
+            var allColliders = (from pbCollider in pb.colliders
                 select pbColliders.IndexOf(pbCollider)
                 into index
                 where index != -1
@@ -1711,7 +1737,7 @@ namespace com.github.hkrn
             var newColliderGroups = new HashSet<gltf.ObjectID>();
             foreach (var group in colliderGroups)
             {
-                if (colliders.Any(id => group.Colliders.IndexOf(id) != -1))
+                if (group.Colliders.All(id => allColliders.IndexOf(id) != -1))
                 {
                     newColliderGroups.Add(new gltf.ObjectID((uint)groupID));
                 }
@@ -1736,37 +1762,47 @@ namespace com.github.hkrn
             {
                 case VRCPhysBoneBase.LimitType.Angle:
                 {
+                    var rotation = Quaternion.Euler(pb.limitRotation);
+                    var offsetAngle = Vector3.Angle(Vector3.up,  rotation * Vector2.up);
+                    var maxAngleX = EvaluateCurve(pb.maxAngleXCurve, pb.maxAngleX, depthRatio);
                     limit = new vrm.sb.Limit
                     {
                         Cone = new vrm.sb.ConeLimit
                         {
-                            Angle = Mathf.Deg2Rad * EvaluateCurve(pb.maxAngleXCurve, pb.maxAngleX, depthRatio),
-                            Rotation = Quaternion.Euler(pb.limitRotation).ToQuaternionWithCoordinateSpace(),
+                            Angle = Mathf.Deg2Rad * (maxAngleX + offsetAngle),
+                            Rotation = rotation.ToQuaternionWithCoordinateSpace(),
                         }
                     };
                     break;
                 }
                 case VRCPhysBoneBase.LimitType.Hinge:
                 {
+                    var rotation = Quaternion.Euler(pb.limitRotation);
+                    var offsetAngle = Vector3.Angle(Vector3.up,  rotation * Vector2.up);
+                    var maxAngleX = EvaluateCurve(pb.maxAngleXCurve, pb.maxAngleX, depthRatio);
                     limit = new vrm.sb.Limit
                     {
                         Hinge = new vrm.sb.HingeLimit
                         {
-                            Angle = Mathf.Deg2Rad * EvaluateCurve(pb.maxAngleXCurve, pb.maxAngleX, depthRatio),
-                            Rotation = Quaternion.Euler(pb.limitRotation).ToQuaternionWithCoordinateSpace(),
+                            Angle = Mathf.Deg2Rad * (maxAngleX + offsetAngle),
+                            Rotation = rotation.ToQuaternionWithCoordinateSpace(),
                         }
                     };
                     break;
                 }
                 case VRCPhysBoneBase.LimitType.Polar:
                 {
+                    var rotation = Quaternion.Euler(pb.limitRotation);
+                    var offsetAngle = Vector3.Angle(Vector3.up,  rotation * Vector2.up);
+                    var pitch = EvaluateCurve(pb.maxAngleXCurve, pb.maxAngleX, depthRatio);
+                    var yaw = EvaluateCurve(pb.maxAngleZCurve, pb.maxAngleZ, depthRatio);
                     limit = new vrm.sb.Limit
                     {
                         Spherical = new vrm.sb.SphericalLimit
                         {
-                            Pitch = Mathf.Deg2Rad * EvaluateCurve(pb.maxAngleXCurve, pb.maxAngleX, depthRatio),
-                            Yaw = Mathf.Deg2Rad * EvaluateCurve(pb.maxAngleZCurve, pb.maxAngleZ, depthRatio),
-                            Rotation = Quaternion.Euler(pb.limitRotation).ToQuaternionWithCoordinateSpace(),
+                            Pitch = Mathf.Deg2Rad * (pitch + offsetAngle),
+                            Yaw = Mathf.Deg2Rad * (yaw + offsetAngle),
+                            Rotation = rotation.ToQuaternionWithCoordinateSpace(),
                         }
                     };
                     break;

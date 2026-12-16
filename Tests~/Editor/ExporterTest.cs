@@ -260,9 +260,8 @@ namespace com.github.hkrn
 
             material.SetInt($"_CullMode", 0);
             material.SetColor($"_Color", Color.magenta);
-            material.SetColor($"_EmissionColor", Color.white);
+            material.SetColor($"_EmissionColor", Color.black);
             material.SetTexture($"_MainTex", Texture2D.whiteTexture);
-            material.SetTexture($"_EmissionMap", Texture2D.blackTexture);
             material.SetTexture($"_BumpMap", Texture2D.normalTexture);
             material.SetTexture($"_OcclusionMap", Texture2D.grayTexture);
             material.SetTexture($"_MetallicGlossMap", Texture2D.redTexture);
@@ -281,7 +280,88 @@ namespace com.github.hkrn
                     AlphaMode = alphaMode,
                     AlphaCutoff = alphaCutoff,
                     DoubleSided = true,
-                    EmissiveFactor = System.Numerics.Vector3.One,
+                    EmissiveFactor = System.Numerics.Vector3.Zero,
+                    NormalTexture = new gltf.material.NormalTextureInfo
+                    {
+                        Index = new gltf.ObjectID(1),
+                        Scale = 0.5f,
+                        Extensions = new Dictionary<string, JToken>(),
+                    },
+                    OcclusionTexture = new gltf.material.OcclusionTextureInfo
+                    {
+                        Index = new gltf.ObjectID(2),
+                        Strength = 1,
+                        Extensions = new Dictionary<string, JToken>(),
+                    },
+                    PbrMetallicRoughness = new gltf.material.PbrMetallicRoughness
+                    {
+                        BaseColorFactor = new System.Numerics.Vector4(1, 0, 1, 1),
+                        BaseColorTexture = new gltf.material.TextureInfo
+                        {
+                            Index = new gltf.ObjectID(0),
+                            Extensions = new Dictionary<string, JToken>(),
+                        },
+                        MetallicRoughnessTexture = new gltf.material.TextureInfo
+                        {
+                            Index = new gltf.ObjectID(3),
+                            Extensions = new Dictionary<string, JToken>(),
+                        },
+                        MetallicFactor = 1,
+                        RoughnessFactor = 1,
+                    },
+                    Name = new gltf.UnicodeString("Material"),
+                })));
+        }
+
+        [TestCase(null, gltf.material.AlphaMode.Opaque, null)]
+        [TestCase("Transparent", gltf.material.AlphaMode.Blend, null)]
+        [TestCase("TransparentCutout", gltf.material.AlphaMode.Mask, 0.5f)]
+        public void ExportGltfEmissiveMaterial(string tag, gltf.material.AlphaMode alphaMode, float? alphaCutoff)
+        {
+            var root = CreateRootGameObject();
+            root.AddComponent<NdmfVrmExporterComponent>();
+            var extensionUsed = new HashSet<string>();
+            var shader = Shader.Find("Standard");
+            var material = new Material(shader)
+            {
+                name = "EmissiveMaterial(Clone)"
+            };
+            if (tag != null)
+            {
+                material.SetOverrideTag("RenderType", tag);
+            }
+
+            material.SetFloat($"_BumpScale", 0.5f);
+            if (alphaCutoff.HasValue)
+            {
+                material.SetFloat($"_Cutoff", alphaCutoff.Value);
+            }
+
+            material.SetInt($"_CullMode", 0);
+            material.SetColor($"_Color", Color.magenta);
+            material.SetColor($"_EmissionColor", Color.green);
+            material.SetTexture($"_MainTex", Texture2D.whiteTexture);
+            material.SetTexture($"_EmissionMap", Texture2D.blackTexture);
+            material.SetTexture($"_BumpMap", Texture2D.normalTexture);
+            material.SetTexture($"_OcclusionMap", Texture2D.grayTexture);
+            material.SetTexture($"_MetallicGlossMap", Texture2D.redTexture);
+            material.SetKeyword(new LocalKeyword(shader, "_EMISSION"), true);
+            var gltfRoot = NewEmptyGltfRoot();
+            var gltfExporter = new gltf.exporter.Exporter();
+            var materialExporter = new GltfMaterialExporter(gltfRoot, gltfExporter, extensionUsed);
+            var overrides = new GltfMaterialExporter.ExportOverrides
+            {
+                EnableNormalMap = true,
+                EmissiveStrength = 1,
+            };
+            var m = materialExporter.Export(material, overrides);
+            Assert.That(JsonConvert.SerializeObject(m), Is.EqualTo(JsonConvert.SerializeObject(
+                new gltf.material.Material
+                {
+                    AlphaMode = alphaMode,
+                    AlphaCutoff = alphaCutoff,
+                    DoubleSided = true,
+                    EmissiveFactor = new System.Numerics.Vector3(0.0f, 1.0f, 0.0f),
                     EmissiveTexture = new gltf.material.TextureInfo
                     {
                         Index = new gltf.ObjectID(1),
@@ -315,7 +395,7 @@ namespace com.github.hkrn
                         MetallicFactor = 1,
                         RoughnessFactor = 1,
                     },
-                    Name = new gltf.UnicodeString("Material"),
+                    Name = new gltf.UnicodeString("EmissiveMaterial"),
                 })));
         }
 
@@ -1787,8 +1867,9 @@ namespace com.github.hkrn
             Assert.That(extensionUsed, Does.Contain("VRMC_springBone_extended_collider"));
         }
 
-        [Test]
-        public void ExportPhysBoneSingle()
+        [TestCase(VRCPhysBoneBase.IntegrationType.Advanced, 0.63f, 0.42f)]
+        [TestCase(VRCPhysBoneBase.IntegrationType.Simplified, 0.63f, 0.79f)]
+        public void ExportPhysBoneSingle(VRCPhysBoneBase.IntegrationType integrationType, float expectedStiffness, float expectedDragForce)
         {
             var root = CreateRootGameObject();
             root.AddComponent<NdmfVrmExporterComponent>();
@@ -1805,10 +1886,12 @@ namespace com.github.hkrn
                     }
                 };
                 var physBone = rootNode.AddComponent<VRCPhysBone>();
+                physBone.integrationType = integrationType;
                 physBone.gravity = 0.8f;
                 physBone.stiffness = 0.63f;
                 physBone.radius = 0.5f;
                 physBone.pull = 0.42f;
+                physBone.spring = 0.21f;
                 nodes.Add(rootNode.transform, nodeId);
             }
             var allMorphTargets = new Dictionary<string, (gltf.ObjectID, int)>();
@@ -1828,8 +1911,8 @@ namespace com.github.hkrn
                             {
                                 Node = nodeId,
                                 HitRadius = 0.5f,
-                                Stiffness = 0.63f,
-                                DragForce = 0.42f,
+                                Stiffness = expectedStiffness,
+                                DragForce = expectedDragForce,
                                 GravityPower = 0.8f,
                                 GravityDir = -System.Numerics.Vector3.UnitY
                             }
@@ -1840,7 +1923,7 @@ namespace com.github.hkrn
         }
 
         [Test]
-        public void ExportPhysBoneMultiple()
+        public void ExportPhysBoneMultipleAdvanced()
         {
             var root = CreateRootGameObject();
             root.AddComponent<NdmfVrmExporterComponent>();
@@ -1858,6 +1941,7 @@ namespace com.github.hkrn
                 };
                 var physBone = rootNode.AddComponent<VRCPhysBone>();
                 var linearCurve = AnimationCurve.Linear(0, 0, 1, 1);
+                physBone.integrationType = VRCPhysBoneBase.IntegrationType.Advanced;
                 physBone.gravity = 1;
                 physBone.gravityCurve = linearCurve;
                 physBone.stiffness = 1;
@@ -1946,6 +2030,223 @@ namespace com.github.hkrn
         }
 
         [Test]
+        public void ExportPhysBoneMultipleSimplified()
+        {
+            var root = CreateRootGameObject();
+            root.AddComponent<NdmfVrmExporterComponent>();
+            var assetSaver = new NullAssetSaver();
+            var nodes = new Dictionary<Transform, gltf.ObjectID>();
+            var nodeId = new gltf.ObjectID(42);
+            {
+                var rootNode = new GameObject
+                {
+                    name = $"Node{nodeId.ID}",
+                    transform =
+                    {
+                        parent = root.transform
+                    }
+                };
+                var physBone = rootNode.AddComponent<VRCPhysBone>();
+                var linearCurve = AnimationCurve.Linear(0, 0, 1, 1);
+                physBone.integrationType = VRCPhysBoneBase.IntegrationType.Simplified;
+                physBone.gravity = 1;
+                physBone.gravityCurve = linearCurve;
+                physBone.stiffness = 1;
+                physBone.stiffnessCurve = linearCurve;
+                physBone.radius = 1;
+                physBone.radiusCurve = linearCurve;
+                physBone.pull = 1;
+                physBone.pullCurve = linearCurve;
+                physBone.spring = 1;
+                physBone.springCurve = linearCurve;
+                nodes.Add(rootNode.transform, nodeId);
+                var parentNode = rootNode;
+                for (var depth = 1u; depth <= 4u; depth++)
+                {
+                    var childNode = new GameObject
+                    {
+                        transform =
+                        {
+                            parent = parentNode.transform
+                        }
+                    };
+                    nodes.Add(childNode.transform, new gltf.ObjectID(nodeId.ID + depth));
+                    parentNode = childNode;
+                }
+            }
+            var allMorphTargets = new Dictionary<string, (gltf.ObjectID, int)>();
+            var extensionUsed = new HashSet<string>();
+            var exporter = new VrmRootExporter(root, assetSaver, nodes, allMorphTargets, extensionUsed);
+            var sb = exporter.ExportSpringBone();
+            Assert.That(sb.Springs, Is.Not.Null);
+            Assert.That(JsonConvert.SerializeObject(sb.Springs), Is.EqualTo(JsonConvert.SerializeObject(
+                new List<vrm.sb.Spring>
+                {
+                    new()
+                    {
+                        Name = new gltf.UnicodeString($"Node{nodeId.ID}"),
+                        Joints = new List<vrm.sb.Joint>
+                        {
+                            new()
+                            {
+                                Node = nodeId,
+                                HitRadius = 0,
+                                Stiffness = 0,
+                                DragForce = 1,
+                                GravityPower = 0,
+                                GravityDir = -System.Numerics.Vector3.UnitY
+                            },
+                            new()
+                            {
+                                Node = new gltf.ObjectID(nodeId.ID + 1),
+                                HitRadius = 0.25f,
+                                Stiffness = 0.5f,
+                                DragForce = 0.75f,
+                                GravityPower = 0.25f,
+                                GravityDir = -System.Numerics.Vector3.UnitY
+                            },
+                            new()
+                            {
+                                Node = new gltf.ObjectID(nodeId.ID + 2),
+                                HitRadius = 0.5f,
+                                Stiffness = 1,
+                                DragForce = 0.5f,
+                                GravityPower = 0.5f,
+                                GravityDir = -System.Numerics.Vector3.UnitY
+                            },
+                            new()
+                            {
+                                Node = new gltf.ObjectID(nodeId.ID + 3),
+                                HitRadius = 0.75f,
+                                Stiffness = 1.5f,
+                                DragForce = 0.25f,
+                                GravityPower = 0.75f,
+                                GravityDir = -System.Numerics.Vector3.UnitY
+                            },
+                            new()
+                            {
+                                Node = new gltf.ObjectID(nodeId.ID + 4),
+                                HitRadius = 1,
+                                Stiffness = 2,
+                                DragForce = 0,
+                                GravityPower = 1,
+                                GravityDir = -System.Numerics.Vector3.UnitY
+                            }
+                        }
+                    }
+                })));
+            Assert.That(extensionUsed, Is.Empty);
+        }
+
+        [Test]
+        public void ExportPhysBoneMultipleWithGravityFalloff()
+        {
+            var root = CreateRootGameObject();
+            root.AddComponent<NdmfVrmExporterComponent>();
+            var assetSaver = new NullAssetSaver();
+            var nodes = new Dictionary<Transform, gltf.ObjectID>();
+            var nodeId = new gltf.ObjectID(42);
+            {
+                var rootNode = new GameObject
+                {
+                    name = $"Node{nodeId.ID}",
+                    transform =
+                    {
+                        parent = root.transform
+                    }
+                };
+                var physBone = rootNode.AddComponent<VRCPhysBone>();
+                var linearCurve = AnimationCurve.Linear(0, 0, 1, 1);
+                physBone.integrationType = VRCPhysBoneBase.IntegrationType.Advanced;
+                physBone.gravity = 1;
+                physBone.gravityFalloff = 1;
+                physBone.gravityFalloffCurve = linearCurve;
+                physBone.stiffness = 1;
+                physBone.stiffnessCurve = linearCurve;
+                physBone.radius = 1;
+                physBone.radiusCurve = linearCurve;
+                physBone.pull = 1;
+                physBone.pullCurve = linearCurve;
+                nodes.Add(rootNode.transform, nodeId);
+                var parentNode = rootNode;
+                for (var depth = 1u; depth <= 4u; depth++)
+                {
+                    var childNode = new GameObject
+                    {
+                        transform =
+                        {
+                            parent = parentNode.transform
+                        }
+                    };
+                    nodes.Add(childNode.transform, new gltf.ObjectID(nodeId.ID + depth));
+                    parentNode = childNode;
+                }
+            }
+            var allMorphTargets = new Dictionary<string, (gltf.ObjectID, int)>();
+            var extensionUsed = new HashSet<string>();
+            var exporter = new VrmRootExporter(root, assetSaver, nodes, allMorphTargets, extensionUsed);
+            var sb = exporter.ExportSpringBone();
+            Assert.That(sb.Springs, Is.Not.Null);
+            Assert.That(JsonConvert.SerializeObject(sb.Springs), Is.EqualTo(JsonConvert.SerializeObject(
+                new List<vrm.sb.Spring>
+                {
+                    new()
+                    {
+                        Name = new gltf.UnicodeString($"Node{nodeId.ID}"),
+                        Joints = new List<vrm.sb.Joint>
+                        {
+                            new()
+                            {
+                                Node = nodeId,
+                                HitRadius = 0,
+                                Stiffness = 0,
+                                DragForce = 0,
+                                GravityPower = 1,
+                                GravityDir = -System.Numerics.Vector3.UnitY
+                            },
+                            new()
+                            {
+                                Node = new gltf.ObjectID(nodeId.ID + 1),
+                                HitRadius = 0.25f,
+                                Stiffness = 0.25f,
+                                DragForce = 0.25f,
+                                GravityPower = 0.75f,
+                                GravityDir = -System.Numerics.Vector3.UnitY
+                            },
+                            new()
+                            {
+                                Node = new gltf.ObjectID(nodeId.ID + 2),
+                                HitRadius = 0.5f,
+                                Stiffness = 0.5f,
+                                DragForce = 0.5f,
+                                GravityPower = 0.5f,
+                                GravityDir = -System.Numerics.Vector3.UnitY
+                            },
+                            new()
+                            {
+                                Node = new gltf.ObjectID(nodeId.ID + 3),
+                                HitRadius = 0.75f,
+                                Stiffness = 0.75f,
+                                DragForce = 0.75f,
+                                GravityPower = 0.25f,
+                                GravityDir = -System.Numerics.Vector3.UnitY
+                            },
+                            new()
+                            {
+                                Node = new gltf.ObjectID(nodeId.ID + 4),
+                                HitRadius = 1,
+                                Stiffness = 1,
+                                DragForce = 1,
+                                GravityPower = 0,
+                                GravityDir = -System.Numerics.Vector3.UnitY
+                            }
+                        }
+                    }
+                })));
+            Assert.That(extensionUsed, Is.Empty);
+        }
+
+        [Test]
         public void ExportPhysBoneChainedIgnore()
         {
             var root = CreateRootGameObject();
@@ -1963,6 +2264,7 @@ namespace com.github.hkrn
                     }
                 };
                 var physBone = rootNode.AddComponent<VRCPhysBone>();
+                physBone.integrationType = VRCPhysBoneBase.IntegrationType.Advanced;
                 physBone.multiChildType = VRCPhysBoneBase.MultiChildType.Ignore;
                 physBone.gravity = 1;
                 physBone.stiffness = 1;
@@ -2085,6 +2387,7 @@ namespace com.github.hkrn
                     }
                 };
                 var physBone = rootNode.AddComponent<VRCPhysBone>();
+                physBone.integrationType = VRCPhysBoneBase.IntegrationType.Advanced;
                 physBone.multiChildType = multiChildType;
                 physBone.gravity = 1;
                 physBone.stiffness = 1;
@@ -2252,9 +2555,6 @@ namespace com.github.hkrn
             {
                 ShadeColorFactor = System.Numerics.Vector3.One,
                 MatcapFactor = System.Numerics.Vector3.Zero,
-                OutlineWidthMode = vrm.mtoon.OutlineWidthMode.WorldCoordinates,
-                OutlineWidthFactor = 0.0008f,
-                OutlineColorFactor = new System.Numerics.Vector3(0.6f, 0.56f, 0.73f),
                 ShadeMultiplyTexture = new gltf.material.TextureInfo
                 {
                     Index = new gltf.ObjectID(0),
@@ -2295,7 +2595,7 @@ namespace com.github.hkrn
             var mtoon = exporter.ExportMToon(material, mtoonTexture, materialExporter);
             Assert.That(JsonConvert.SerializeObject(mtoon), Is.EqualTo(JsonConvert.SerializeObject(new vrm.mtoon.MToon
             {
-                ShadeColorFactor = new System.Numerics.Vector3(0.82f, 0.76f, 0.85f),
+                ShadeColorFactor = new Color(0.82f, 0.76f, 0.85f).ToVector3(ColorSpace.Gamma, ColorSpace.Linear),
                 MatcapFactor = System.Numerics.Vector3.Zero,
                 ShadeMultiplyTexture = new gltf.material.TextureInfo
                 {
@@ -2337,9 +2637,6 @@ namespace com.github.hkrn
             {
                 ShadeColorFactor = System.Numerics.Vector3.One,
                 MatcapFactor = System.Numerics.Vector3.Zero,
-                OutlineWidthMode = vrm.mtoon.OutlineWidthMode.WorldCoordinates,
-                OutlineWidthFactor = 0.0008f,
-                OutlineColorFactor = new System.Numerics.Vector3(0.6f, 0.56f, 0.73f),
                 RimLightingMixFactor = 1,
                 ParametricRimColorFactor = new System.Numerics.Vector3(1, 0, 1),
                 ParametricRimFresnelPowerFactor = 1,
@@ -2366,6 +2663,8 @@ namespace com.github.hkrn
             var exporter = new VrmRootExporter(root, assetSaver, nodes, allMorphTargets, extensionUsed);
             var material = new Material(Shader.Find("Hidden/lilToonOutline"));
             material.SetFloat($"_UseMatCap", 1);
+            material.SetFloat($"_MatCapBlend", 0.5f);
+            material.SetColor($"_MatCapColor", new Color(0, 0, 0, 0.5f));
             material.SetTexture($"_MatCapTex", Texture2D.whiteTexture);
             material.SetTexture($"_MatCapBlendMask", Texture2D.blackTexture);
             var mtoonTexture = new NdmfVrmExporter.MToonTexture();
@@ -2376,10 +2675,7 @@ namespace com.github.hkrn
             Assert.That(JsonConvert.SerializeObject(mtoon), Is.EqualTo(JsonConvert.SerializeObject(new vrm.mtoon.MToon
             {
                 ShadeColorFactor = System.Numerics.Vector3.One,
-                MatcapFactor = System.Numerics.Vector3.One,
-                OutlineWidthMode = vrm.mtoon.OutlineWidthMode.WorldCoordinates,
-                OutlineWidthFactor = 0.0008f,
-                OutlineColorFactor = new System.Numerics.Vector3(0.6f, 0.56f, 0.73f),
+                MatcapFactor = new Color(0.25f, 0.25f, 0.25f).ToVector3(ColorSpace.Gamma, ColorSpace.Linear),
                 MatcapTexture = new gltf.material.TextureInfo
                 {
                     Index = new gltf.ObjectID(0),
@@ -2406,6 +2702,7 @@ namespace com.github.hkrn
             var extensionUsed = new HashSet<string>();
             var exporter = new VrmRootExporter(root, assetSaver, nodes, allMorphTargets, extensionUsed);
             var material = new Material(Shader.Find("Hidden/lilToonOutline"));
+            material.SetFloat($"_UseOutline", 1);
             material.SetFloat($"_OutlineWidth", 1);
             material.SetColor($"_OutlineColor", Color.cyan);
             material.SetTexture($"_OutlineWidthMask", Texture2D.whiteTexture);
