@@ -42,11 +42,8 @@ namespace com.github.hkrn
             var hsvgMaterial = CreateBakerMaterial();
 
             var mainTexName = mainTex ? mainTex.name : AssetPathUtils.TrimCloneSuffix(material.name);
-            var srcTexture = new Texture2D(2, 2);
-            var srcMain2 = new Texture2D(2, 2);
-            var srcMain3 = new Texture2D(2, 2);
-            var srcMask2 = new Texture2D(2, 2);
-            var srcMask3 = new Texture2D(2, 2);
+            var scratchTexture = CreateScratchTexture(mainTex);
+            Texture2D? scratchMain2 = null, scratchMask2 = null, scratchMain3 = null, scratchMask3 = null;
 
             hsvgMaterial.SetColor(PropertyColor, Color.white);
             hsvgMaterial.SetVector(PropertyMainTexHsvg, mainTexHsvg);
@@ -54,7 +51,7 @@ namespace com.github.hkrn
             CopyTexture(hsvgMaterial, material, PropertyMainGradationTex);
             CopyTexture(hsvgMaterial, material, PropertyMainColorAdjustMask);
 
-            AssignMaterialTexture(assetSaver, mainTex, fallbackTexture, hsvgMaterial, PropertyMainTex, ref srcTexture);
+            AssignMaterialTexture(assetSaver, mainTex, fallbackTexture, hsvgMaterial, PropertyMainTex, ref scratchTexture);
             if (bakeSecond)
             {
                 CopyFloat(hsvgMaterial, material, PropertyUseMainSecondTex);
@@ -74,10 +71,14 @@ namespace com.github.hkrn
                 CopyTextureOffset(hsvgMaterial, material, PropertyMainSecondBlendMask);
                 CopyTextureScale(hsvgMaterial, material, PropertyMainSecondBlendMask);
 
-                AssignMaterialTexture(assetSaver, material.GetTexture(PropertyMainSecondTex), null, hsvgMaterial,
-                    PropertyMainSecondTex, ref srcMain2);
-                AssignMaterialTexture(assetSaver, material.GetTexture(PropertyMainSecondBlendMask), null, hsvgMaterial,
-                    PropertyMainSecondBlendMask, ref srcMask2);
+                var secondTexture = material.GetTexture(PropertyMainSecondTex);
+                var secondBlendMask = material.GetTexture(PropertyMainSecondBlendMask);
+                scratchMain2 = CreateScratchTexture(secondTexture);
+                scratchMask2 = CreateScratchTexture(secondBlendMask);
+                AssignMaterialTexture(assetSaver, secondTexture, null, hsvgMaterial,
+                    PropertyMainSecondTex, ref scratchMain2);
+                AssignMaterialTexture(assetSaver, secondBlendMask, null, hsvgMaterial,
+                    PropertyMainSecondBlendMask, ref scratchMask2);
             }
 
             if (bakeThird)
@@ -99,22 +100,38 @@ namespace com.github.hkrn
                 CopyTextureOffset(hsvgMaterial, material, PropertyMainThirdBlendMask);
                 CopyTextureScale(hsvgMaterial, material, PropertyMainThirdBlendMask);
 
-                AssignMaterialTexture(assetSaver, material.GetTexture(PropertyMainThirdTex), null, hsvgMaterial,
-                    PropertyMainThirdTex, ref srcMain3);
-                AssignMaterialTexture(assetSaver, material.GetTexture(PropertyMainThirdBlendMask), null, hsvgMaterial,
-                    PropertyMainThirdBlendMask, ref srcMask3);
+                var thirdTexture = material.GetTexture(PropertyMainThirdTex);
+                var thirdBlendMask = material.GetTexture(PropertyMainThirdBlendMask);
+                scratchMain3 = CreateScratchTexture(thirdTexture);
+                scratchMask3 = CreateScratchTexture(thirdBlendMask);
+                AssignMaterialTexture(assetSaver, thirdTexture, null, hsvgMaterial,
+                    PropertyMainThirdTex, ref scratchMain3);
+                AssignMaterialTexture(assetSaver, thirdBlendMask, null, hsvgMaterial,
+                    PropertyMainThirdBlendMask, ref scratchMask3);
             }
 
-            var outTexture = RunBake(srcTexture, hsvgMaterial);
+            var outTexture = RunBake(scratchTexture, hsvgMaterial);
             outTexture.name = $"{mainTexName}_{nameof(AutoBakeMainTexture)}";
             assetSaver.SaveAsset(outTexture);
 
             Object.DestroyImmediate(hsvgMaterial);
-            Object.DestroyImmediate(srcTexture);
-            Object.DestroyImmediate(srcMain2);
-            Object.DestroyImmediate(srcMain3);
-            Object.DestroyImmediate(srcMask2);
-            Object.DestroyImmediate(srcMask3);
+            Object.DestroyImmediate(scratchTexture);
+            if (scratchMain2)
+            {
+                Object.DestroyImmediate(scratchMain2);
+            }
+            if (scratchMain3)
+            {
+                Object.DestroyImmediate(scratchMain3);
+            }
+            if (scratchMask2)
+            {
+                Object.DestroyImmediate(scratchMask2);
+            }
+            if (scratchMask3)
+            {
+                Object.DestroyImmediate(scratchMask3);
+            }
 
             return outTexture;
         }
@@ -137,9 +154,8 @@ namespace com.github.hkrn
             var hsvgMaterial = CreateBakerMaterial();
 
             var mainTexName = mainTex ? mainTex.name : AssetPathUtils.TrimCloneSuffix(material.name);
-            var srcTexture = new Texture2D(2, 2);
-            var srcMain2 = new Texture2D(2, 2);
-            var srcMask2 = new Texture2D(2, 2);
+            var scratchTexture = CreateScratchTexture(mainTex);
+            var scratchMask2 = CreateScratchTexture(shadowStrengthMask);
 
             hsvgMaterial.SetColor(PropertyColor, Color.white);
             hsvgMaterial.SetVector(PropertyMainTexHsvg, lilConstants.defaultHSVG);
@@ -183,28 +199,29 @@ namespace com.github.hkrn
                     break;
             }
 
+            var scratchMain2 = CreateScratchTexture(shadowTex);
             var mainTexture = baseMainTexture ?? mainTex;
             var referenceMainTexture =
-                LoadTexture(assetSaver, mainTexture, null, ref srcTexture) ? srcTexture : Texture2D.whiteTexture;
+                LoadTexture(assetSaver, mainTexture, null, ref scratchTexture) ? scratchTexture : Texture2D.whiteTexture;
             var referenceMainSecondTexture =
-                LoadTexture(assetSaver, shadowTex, null, ref srcMain2) ? srcMain2 : referenceMainTexture;
+                LoadTexture(assetSaver, shadowTex, null, ref scratchMain2) ? scratchMain2 : referenceMainTexture;
             hsvgMaterial.SetTexture(PropertyMainTex, referenceMainTexture);
             hsvgMaterial.SetTexture(PropertyMainSecondTex, referenceMainSecondTexture);
             hsvgMaterial.SetTexture(PropertyMainThirdTex, referenceMainTexture);
 
             var referenceMaskTexture =
-                LoadTexture(assetSaver, shadowStrengthMask, null, ref srcMask2) ? srcMask2 : Texture2D.whiteTexture;
+                LoadTexture(assetSaver, shadowStrengthMask, null, ref scratchMask2) ? scratchMask2 : Texture2D.whiteTexture;
             hsvgMaterial.SetTexture(PropertyMainSecondBlendMask, referenceMaskTexture);
             hsvgMaterial.SetTexture(PropertyMainThirdBlendMask, referenceMaskTexture);
 
-            var outTexture = RunBake(srcTexture, hsvgMaterial);
+            var outTexture = RunBake(scratchTexture, hsvgMaterial);
             outTexture.name = $"{mainTexName}_{nameof(AutoBakeShadowTexture)}";
             assetSaver.SaveAsset(outTexture);
 
             Object.DestroyImmediate(hsvgMaterial);
-            Object.DestroyImmediate(srcTexture);
-            Object.DestroyImmediate(srcMain2);
-            Object.DestroyImmediate(srcMask2);
+            Object.DestroyImmediate(scratchTexture);
+            Object.DestroyImmediate(scratchMain2);
+            Object.DestroyImmediate(scratchMask2);
 
             return outTexture;
         }
@@ -221,18 +238,18 @@ namespace com.github.hkrn
             var hsvgMaterial = CreateBakerMaterial();
 
             var matcapTexName = matcapTex ? matcapTex.name : AssetPathUtils.TrimCloneSuffix(material.name);
-            var srcTexture = new Texture2D(2, 2);
+            var scratchTexture = CreateScratchTexture(matcapTex);
 
             hsvgMaterial.SetColor(PropertyColor, matcapColor);
             hsvgMaterial.SetVector(PropertyMainTexHsvg, lilConstants.defaultHSVG);
-            AssignMaterialTexture(assetSaver, bufMainTexture, null, hsvgMaterial, PropertyMainTex, ref srcTexture);
+            AssignMaterialTexture(assetSaver, bufMainTexture, null, hsvgMaterial, PropertyMainTex, ref scratchTexture);
 
-            var outTexture = RunBake(srcTexture, hsvgMaterial);
+            var outTexture = RunBake(scratchTexture, hsvgMaterial);
             outTexture.name = $"{matcapTexName}_{nameof(AutoBakeMatCap)}";
             assetSaver.SaveAsset(outTexture);
 
             Object.DestroyImmediate(hsvgMaterial);
-            Object.DestroyImmediate(srcTexture);
+            Object.DestroyImmediate(scratchTexture);
 
             return outTexture;
         }
@@ -240,13 +257,14 @@ namespace com.github.hkrn
         public static Texture? AutoBakeAlphaMask(IAssetSaver assetSaver, Material material)
         {
             var mainTex = material.GetTexture(PropertyMainTex);
+            var alphaMaskTex = material.GetTexture(PropertyAlphaMask);
             // run bake
             var bufMainTexture = mainTex as Texture2D;
             var hsvgMaterial = CreateBakerMaterial();
 
             var mainTexName = mainTex ? mainTex.name : AssetPathUtils.TrimCloneSuffix(material.name);
-            var srcTexture = new Texture2D(2, 2);
-            var srcAlphaMask = new Texture2D(2, 2);
+            var scratchTexture = CreateScratchTexture(mainTex);
+            var scratchAlphaMask = CreateScratchTexture(alphaMaskTex);
 
             hsvgMaterial.EnableKeyword("_ALPHAMASK");
             hsvgMaterial.SetColor(PropertyColor, Color.white);
@@ -255,20 +273,19 @@ namespace com.github.hkrn
             CopyFloat(hsvgMaterial, material, PropertyAlphaMaskScale);
             CopyFloat(hsvgMaterial, material, PropertyAlphaMaskValue);
 
-            var baseTex = material.GetTexture(PropertyAlphaMask);
             Texture2D? outTexture = null;
-            if (LoadTexture(assetSaver, baseTex, null, ref srcAlphaMask))
+            if (LoadTexture(assetSaver, alphaMaskTex, null, ref scratchAlphaMask))
             {
-                hsvgMaterial.SetTexture(PropertyAlphaMask, srcAlphaMask);
-                AssignMaterialTexture(assetSaver, bufMainTexture, null, hsvgMaterial, PropertyMainTex, ref srcTexture);
-                outTexture = RunBake(srcTexture, hsvgMaterial);
+                hsvgMaterial.SetTexture(PropertyAlphaMask, scratchAlphaMask);
+                AssignMaterialTexture(assetSaver, bufMainTexture, null, hsvgMaterial, PropertyMainTex, ref scratchTexture);
+                outTexture = RunBake(scratchTexture, hsvgMaterial);
                 outTexture.name = $"{mainTexName}_{nameof(AutoBakeAlphaMask)}";
                 assetSaver.SaveAsset(outTexture);
             }
 
             Object.DestroyImmediate(hsvgMaterial);
-            Object.DestroyImmediate(srcTexture);
-            Object.DestroyImmediate(srcAlphaMask);
+            Object.DestroyImmediate(scratchTexture);
+            Object.DestroyImmediate(scratchAlphaMask);
 
             return outTexture;
         }
@@ -283,9 +300,9 @@ namespace com.github.hkrn
             var hsvgMaterial = new Material(lilShaderManager.ltsbaker);
 
             var mainTexName = mainTex ? mainTex.name : AssetPathUtils.TrimCloneSuffix(material.name);
-            var scratchTexture = new Texture2D(2, 2);
-            var scratchEmissionMap = new Texture2D(2, 2);
-            var scratchEmissionBlendMask = new Texture2D(2, 2);
+            var scratchTexture = CreateScratchTexture(mainTex);
+            var scratchEmissionMap = CreateScratchTexture(emissionMap);
+            var scratchEmissionBlendMask = CreateScratchTexture(emissionBlendMask);
 
             Texture2D referenceMainTexture;
             Texture2D? tintTexture = null;
@@ -494,16 +511,23 @@ namespace com.github.hkrn
             var width = baseTexture.width;
             var height = baseTexture.height;
             var rw = baseTexture.isDataSRGB ? RenderTextureReadWrite.sRGB : RenderTextureReadWrite.Linear;
-            var srcTexture = new Texture2D(width, height, TextureFormat.RGBA32, true, !baseTexture.isDataSRGB);
+            var outTexture = new Texture2D(width, height, TextureFormat.RGBA32, true, !baseTexture.isDataSRGB);
             var activeRenderTexture = RenderTexture.active;
             var dstTexture = RenderTexture.GetTemporary(width, height, 0, RenderTextureFormat.ARGB32, rw);
             Graphics.Blit(baseTexture, dstTexture);
             RenderTexture.active = dstTexture;
-            srcTexture.ReadPixels(new Rect(0, 0, width, height), 0, 0);
-            srcTexture.Apply();
+            outTexture.ReadPixels(new Rect(0, 0, width, height), 0, 0);
+            outTexture.Apply();
             RenderTexture.active = activeRenderTexture;
             RenderTexture.ReleaseTemporary(dstTexture);
-            return srcTexture;
+            return outTexture;
+        }
+
+        private static Texture2D CreateScratchTexture(Texture? baseTexture)
+        {
+            var linear = !baseTexture || !baseTexture.isDataSRGB;
+            var format = TextureFormat.RGBA32;
+            return new Texture2D(2, 2, format, false, linear);
         }
 
         private static Material CreateBakerMaterial()
