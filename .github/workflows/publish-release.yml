@@ -30,7 +30,7 @@ jobs:
     permissions:
       artifact-metadata: write
       attestations: write
-      contents: read
+      contents: write
       id-token: write
     uses: $/.github/workflows/build-release.yml
     with:
