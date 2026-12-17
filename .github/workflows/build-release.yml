@@ -39,7 +39,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup mise
-        uses: jdx/mise-action@v5.2.8
+        uses: jdx/mise-action@v5.5.0
 
       - name: Retrieve Package Version
         id: version
