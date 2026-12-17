@@ -41,10 +41,14 @@ jobs:
       - name: Setup mise
         uses: jdx/mise-action@v5.5.0
 
-      - name: Retrieve Package Version
-        id: version
+      - name: Retrieve Package Version (env)
         run: |
           echo "version=$(jq -r '.version' package.json)" >> "$GITHUB_ENV"
+
+      - name: Retrieve Package Version (output)
+        id: version
+        run: |
+          echo "version=$(jq -r '.version' package.json)" >> "$GITHUB_OUTPUT"
 
       # Configure the Environment Variables needed for releasing the Package
       - name: Set Environment Variables
