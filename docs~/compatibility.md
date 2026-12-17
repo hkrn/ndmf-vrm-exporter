@@ -21,9 +21,17 @@ VRC PhysBone については VRM Spring Bone のジョイントに変換され�
   * 該当しない場合は Stiffness と DragForce に 1:1 の割合で加算
     * Limit がある場合は先の係数を以って乗算
 
+1.5.1 から `Integration Type` の種別に応じて変換式が変化するようになりました。また `Ignore Transforms` を考慮するようになりました。
+
+* Simplified の場合
+  * stiffness が `pull + spring` で計算
+  * drag が `1.0 - pull` で計算、0.0 から 1.0 の間に補正
+* Advanced の場合
+  * stiffness が `stiffness` の値をそのまま利用で計算
+  * drag が `pull` の値をそのまま利用で計算
+
 VRM Spring Bone と VRC PhysBone は計算方法が異なるため結果は同一になりません。また VRM Spring Bone の仕様に存在しない以下の項目には変換に対応していません。
 
-* `Ignore Transforms`
 * `Endpoint Position`
 * `Grab & Pose`
 
