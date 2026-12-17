@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [1.5.1] - 2026-12-17
+
+### Fixed
+
+- [exporter] fixes several bugs from development/v2 branch ([#186](https://github.com/hkrn/ndmf-vrm-exporter/pull/186))
+
 ## [1.5.0] - 2026-11-15
 
 ### Changed
@@ -258,7 +264,8 @@
 
 - Initial release
 
-[unreleased]: https://github.com/hkrn/ndmf-vrm-exporter/compare/1.5.0...HEAD
+[unreleased]: https://github.com/hkrn/ndmf-vrm-exporter/compare/1.5.1...HEAD
+[1.5.1]: https://github.com/hkrn/ndmf-vrm-exporter/compare/1.5.0...1.5.1
 [1.5.0]: https://github.com/hkrn/ndmf-vrm-exporter/compare/1.4.0...1.5.0
 [1.4.0]: https://github.com/hkrn/ndmf-vrm-exporter/compare/1.3.1...1.4.0
 [1.3.1]: https://github.com/hkrn/ndmf-vrm-exporter/compare/1.3.0...1.3.1
