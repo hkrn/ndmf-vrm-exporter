@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [1.5.2] - 2026-12-17
+
+(no changes)
+
 ## [1.5.1] - 2026-12-17
 
 ### Fixed
@@ -264,7 +268,8 @@
 
 - Initial release
 
-[unreleased]: https://github.com/hkrn/ndmf-vrm-exporter/compare/1.5.1...HEAD
+[unreleased]: https://github.com/hkrn/ndmf-vrm-exporter/compare/1.5.2...HEAD
+[1.5.2]: https://github.com/hkrn/ndmf-vrm-exporter/compare/1.5.1...1.5.2
 [1.5.1]: https://github.com/hkrn/ndmf-vrm-exporter/compare/1.5.0...1.5.1
 [1.5.0]: https://github.com/hkrn/ndmf-vrm-exporter/compare/1.4.0...1.5.0
 [1.4.0]: https://github.com/hkrn/ndmf-vrm-exporter/compare/1.3.1...1.4.0
