@@ -8,7 +8,7 @@ workflows:
         - 'actions/checkout@v7.0.1'
         - 'actions/upload-artifact@v7.0.2'
         - 'anatawa12/sh-actions@master'
-        - 'jdx/mise-action@v5.5.0'
+        - 'jdx/mise-action@v5.6.0'
         - 'rickstaa/action-create-tag@v1.7.2'
     '.github/workflows/gameci.yml':
         - 'actions/cache@v6.1.0'
@@ -54,9 +54,9 @@ dependencies:
         commit: 'sha1-32e57712352b500e17974b245a6dce9e11a73213'
         owner_id: 66185740
         repo_id: 225025427
-    'jdx/mise-action@v5.5.0':
-        ref: 'v5.5.0'
-        commit: 'sha1-7e2b3c3d1450331892809a84e22e30e3f52c1e92'
+    'jdx/mise-action@v5.6.0':
+        ref: 'v5.6.0'
+        commit: 'sha1-138657d3802327733c2c415677eb495ff96a46ca'
         owner_id: 216188
         repo_id: 738284564
     'rickstaa/action-create-tag@v1.7.2':
