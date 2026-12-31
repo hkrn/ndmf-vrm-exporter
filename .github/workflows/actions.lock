@@ -15,7 +15,7 @@ workflows:
         - 'actions/checkout@v7.0.1'
         - 'actions/upload-artifact@v7.0.2'
         - 'anatawa12/sh-actions@master'
-        - 'game-ci/unity-test-runner@v4.4.0'
+        - 'game-ci/unity-test-runner@v4.4.1'
     '.github/workflows/publish-release.yml':
         - 'actions/download-artifact@v8.0.2'
 dependencies:
@@ -49,9 +49,9 @@ dependencies:
         commit: 'sha1-1d155c7a26bcd0a54ffd9cb38fd66ab0d32d23cd'
         owner_id: 22656849
         repo_id: 581039210
-    'game-ci/unity-test-runner@v4.4.0':
-        ref: 'v4.4.0'
-        commit: 'sha1-32e57712352b500e17974b245a6dce9e11a73213'
+    'game-ci/unity-test-runner@v4.4.1':
+        ref: 'v4.4.1'
+        commit: 'sha1-bc6f9fd0366fedf9f18b938c5e7a8e9d9714269a'
         owner_id: 66185740
         repo_id: 225025427
     'jdx/mise-action@v5.5.0':
